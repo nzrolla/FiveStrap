@@ -8,15 +8,16 @@ static BOOL gameLink(NSURL *url){
 static NSURL *queuedGame;
 static void launchGame(NSURL *url,NSDictionary *profile){
  launchLabel.stringValue=@"Checking Roblox Player…";
- if(!cleanupFlags()||!signedPlayer()){
+ if((!playerRunning()&&!cleanupFlags())||!signedPlayer()){
   launchFailure(@"Select an official signed Roblox.app in Settings, then press Play again.");return;
  }
- if(!prepareFlags(profile)){finishLaunch();return;}
+ if(!prepareFlags(profile)){finishLaunch();[window makeKeyAndOrderFront:nil];return;}
+ if(!playerRunning())monitorLaunch(profile);
  launchLabel.stringValue=@"Opening your game…";
  NSWorkspaceOpenConfiguration *cfg=[NSWorkspaceOpenConfiguration configuration];
  [[NSWorkspace sharedWorkspace]openURLs:@[url] withApplicationAtURL:[NSURL fileURLWithPath:player] configuration:cfg completionHandler:^(NSRunningApplication *runningApp,NSError *error){
   dispatch_async(dispatch_get_main_queue(),^{
-   if(error){cleanupFlags();launchFailure(@"Could not open this game. Check your selected Roblox app.");}
+   if(error){sessionNumber++;cleanupFlags();launchFailure(@"Could not open this game. Check your selected Roblox app.");}
    else{say(@"Opening browser game…");waitForPlayer();}
   });
  }];
@@ -27,22 +28,25 @@ static void openGame(NSURL *url){
  if(!homeLoaded){queuedGame=url;return;}
  NSDictionary *profile=decode(readFile(settings));
  if(![profile isKindOfClass:NSDictionary.class])profile=@{};
- NSString *before=readFile(xml);
- NSNumber *cap=profile[@"fps"];
- if(playerRunning()||![cap isKindOfClass:NSNumber.class]||cap.intValue<1||cap.intValue>5000||!before){
+ if(playerRunning()){
+  inspectDisk(@"Roblox was already running. Quit with Command + Q before launching to reload settings.");
   launchGame(url,profile);return;
  }
- // Keep the game URL native. Only send the preferences and target to the shared XML editor.
- [mainView callAsyncJavaScript:@"return FS.field(text,'FramerateCap',target)" arguments:@{@"text":before,@"target":cap} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id result,NSError *error){
-  if(error||![result isKindOfClass:NSString.class]||!validXML(result)){
-   launchFailure(@"Cannot read the frame limit. Refresh Player settings and retry.");return;
+ NSDictionary *old=snapshot();
+ if(!old){launchFailure(@"Cannot read Player preferences.");return;}
+ if(!old[@"xml"]||!profile.count){launchGame(url,profile);return;}
+ // Pass only preference data to WebKit. Keep the game link in native code.
+ [mainView callAsyncJavaScript:@"return FS.replay(files)" arguments:@{@"files":old} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id result,NSError *error){
+  if(error||![result isKindOfClass:NSDictionary.class]||!validXML(result[@"xml"])){
+   launchFailure(@"Cannot rebuild Player settings. Open Graphics, review the flags and apply again.");return;
   }
-  if(![before isEqual:result]&&!playerRunning()){
-   if(![before isEqual:readFile(xml)]||!put(at(root,@"before-browser.xml"),before)||!put(xml,result)||![readFile(xml)isEqual:result]){
-    launchFailure(@"Could not save the frame limit. Check Player settings and retry.");return;
-   }
+  finishLaunch();
+  NSDictionary *next=withDeliveryChoice(result);
+  if(!persistPreferences(next,old)){
+   launchFailure(@"Player settings changed or are not writable. Quit Roblox and retry.");return;
   }
-  launchGame(url,profile);
+  syncUI();showLaunch();
+  launchGame(url,decode(next[@"profile"]));
  }];
 }
 static NSURL *currentHandler(NSString *scheme){

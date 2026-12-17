@@ -49,6 +49,27 @@ function fpsTarget(old,profile){
  const saved=profile.fps;
  return [saved,current].find(n=>Number.isInteger(n)&&n>0&&n<=5000)||60;
 }
+function flagText(value){
+ return typeof value==='boolean'?(value?'True':'False'):String(value);
+}
+// Rebuild only owned overrides from the saved UI choices, against the latest Player files.
+function replay(old){
+ const profile=obj(old.profile||'{}');
+ const fps=fpsTarget(old,profile);
+ const data=apply(old,{fps,full:null,low:false,compat:!!profile.compat,
+  options:profile.options||[],custom:JSON.stringify(profile.custom||{}),music:!!profile.music});
+ if(!profile.fps){data.xml=old.xml;const updated=obj(data.profile);delete updated.fps;data.profile=JSON.stringify(updated)}
+ return data;
+}
+function inspect(old){
+ const profile=obj(old.profile||'{}'),entries=Object.entries(profile.original||{});
+ const flags=obj(old.flags||'{}');
+ const matched=entries.filter(([k,v])=>keys.has(k)&&Object.prototype.hasOwnProperty.call(flags,k)&&String(flags[k]).toLowerCase()===String(v.applied).toLowerCase()).length;
+ const target=Number(profile.fps)||0,current=Number(field(old.xml||'','FramerateCap'))||0;
+ const cap=current>0?String(current):'default';
+ return 'Target '+(target||'unset')+' · Player file '+cap+
+  (target&&current!==target?' (differs)':'')+' · Preferences '+matched+'/'+entries.length+' flags';
+}
 function apply(old,p){
  if(!old.xml)throw Error('Open Roblox once, quit it, then refresh.');
  if(!Number.isInteger(p.fps)||p.fps<1||p.fps>5000)throw Error('Enter a frame limit from 1 to 5000.');
@@ -57,12 +78,12 @@ function apply(old,p){
  if(p.low)xml=field(xml,'SavedQualityLevel',1);
  const existing=obj(old.flags||'{}'),prior=obj(old.profile||'{}'),original={},picked={};
  for(const [key,entry] of Object.entries(prior.original||{})){
- if(keys.has(key)&&entry&&existing[key]===entry.applied){if(entry.present)existing[key]=entry.value;else delete existing[key]}
+ if(keys.has(key)&&entry&&String(existing[key]).toLowerCase()===String(entry.applied).toLowerCase()){if(entry.present)existing[key]=entry.value;else delete existing[key]}
  }
  for(const index of p.options)Object.assign(picked,groups[index][1]);
  const custom=parse(p.custom).accepted;Object.assign(picked,custom);
  for(const [key,value] of Object.entries(picked)){
- original[key]={present:Object.prototype.hasOwnProperty.call(existing,key),value:existing[key],applied:value};existing[key]=value
+ original[key]={present:Object.prototype.hasOwnProperty.call(existing,key),value:existing[key],applied:flagText(value)};existing[key]=flagText(value)
  }
  let data={xml,profile:JSON.stringify({original,fps:p.fps,compat:!!p.compat,options:p.options,custom,music:p.music})};
  if(old.flags||Object.keys(existing).length)data.flags=JSON.stringify(existing,null,2);
@@ -89,6 +110,6 @@ function capAt(position){
  const t=Math.max(0,Math.min(5000,position))/500,i=Math.min(9,Math.floor(t));
  return Math.round(stops[i]+(t-i)*(stops[i+1]-stops[i]));
 }
-return {parse,groups,apply,field,obj,fpsTarget,comparePlayer,capPosition,capAt}
+return {parse,groups,apply,replay,inspect,field,obj,fpsTarget,comparePlayer,capPosition,capAt}
 })();
 if(typeof module!=='undefined')module.exports=FS;

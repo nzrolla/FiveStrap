@@ -49,6 +49,16 @@ static BOOL stageFlags(NSString *target,NSDictionary *selected){
  if(![[NSData dataWithContentsOfFile:file]isEqual:data]){cleanupFlags();return NO;}
  return YES;
 }
+static BOOL requestCompatibility(NSDictionary *profile){
+ if([profile[@"compat"]boolValue]||![profile[@"original"]count]||[NSUserDefaults.standardUserDefaults boolForKey:@"AskedAboutFlags"])return [profile[@"compat"]boolValue];
+ NSAlert *a=[NSAlert new];
+ a.messageText=@"Load FastFlags from the Player folder?";
+ a.informativeText=@"Some Mac builds ignore user preferences. FiveStrap can temporarily add ClientSettings inside Roblox.app for this and future launches. This may cause signature checks to fail. Existing files stay untouched. You can change this in Graphics.";
+ [a addButtonWithTitle:@"Use Player folder"];[a addButtonWithTitle:@"Preferences only"];
+ BOOL answer=[a runModal]==NSAlertFirstButtonReturn;
+ [NSUserDefaults.standardUserDefaults setBool:YES forKey:@"AskedAboutFlags"];
+ return answer;
+}
 static BOOL prepareFlags(NSDictionary *profile){
  if(![profile[@"compat"]boolValue]||playerRunning())return YES;
  NSDictionary *entries=profile[@"original"];
@@ -58,12 +68,21 @@ static BOOL prepareFlags(NSDictionary *profile){
  for(NSString *name in entries){
   if(![supported containsObject:name]||![entries[name]isKindOfClass:NSDictionary.class])continue;
   id value=entries[name][@"applied"];
-  if(![value isKindOfClass:NSNumber.class])return NO;
-  selected[name]=value;
+  if(![value isKindOfClass:NSString.class]&&![value isKindOfClass:NSNumber.class])return NO;
+  NSString *text=[value description];
+  if([name containsString:@"Flag"]){
+   if([value isKindOfClass:NSNumber.class])text=[value boolValue]?@"True":@"False";
+   if(![@[@"True",@"False"]containsObject:text])return NO;
+  }else{
+   NSScanner *scanner=[NSScanner scannerWithString:text];int number;
+   if(![scanner scanInt:&number]||!scanner.isAtEnd)return NO;
+   text=[NSString stringWithFormat:@"%d",number];
+  }
+  selected[name]=text;
  }
  if(!selected.count)return YES;
  if(!stageFlags(player,selected)){
-  say(@"Cannot add temporary flags. Check write access or an existing ClientSettings file. Turn off the Graphics compatibility option to launch normally.");
+  say(exists(at(clientDir(player),@"ClientAppSettings.json"))?@"Roblox.app already has ClientAppSettings.json. Back it up and move it out before retrying.":@"Cannot write Player flags. Check System Settings → Privacy & Security → App Management for FiveStrap.");
   return NO;
  }
  NSString *token=readFile(receipt());
@@ -78,8 +97,11 @@ static void settingsTest(void){
  NSString *target=at(root,@"Sample.app"),*file=at(clientDir(target),@"ClientAppSettings.json");
  NSFileManager *fm=NSFileManager.defaultManager;
  if(![fm createDirectoryAtPath:at(target,@"Contents/MacOS") withIntermediateDirectories:YES attributes:nil error:NULL])exit(40);
- NSDictionary *values=@{@"DFIntTextureQualityOverride":@0};
- if(!stageFlags(target,values)||![decode(readFile(file))isEqual:values]||!cleanupFlags()||exists(file))exit(41);
+ NSDictionary *values=@{@"DFIntTextureQualityOverride":@"0",@"FFlagDebugSkyGray":@"True"};
+ NSString *originalPlayer=player;player=target;
+ NSDictionary *example=@{@"compat":@YES,@"original":@{@"DFIntTextureQualityOverride":@{@"applied":@"0"},@"FFlagDebugSkyGray":@{@"applied":@YES},@"Other":@{@"applied":@1}}};
+ if(!prepareFlags(example)||![decode(readFile(file))isEqual:values]||!cleanupFlags()||exists(file))exit(41);
+ player=originalPlayer;
  if(!stageFlags(target,values)||!put(file,@"{}")||cleanupFlags()||![readFile(file)isEqual:@"{}"])exit(42);
  if(!put(receipt(),nil)||stageFlags(target,values)||![readFile(file)isEqual:@"{}"])exit(43);
  if(!validXML(@"<roblox><Properties/></roblox>")||validXML(@"<roblox>"))exit(44);

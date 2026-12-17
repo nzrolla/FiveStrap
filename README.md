@@ -43,6 +43,14 @@ See [the changelog](CHANGELOG.md) for update descriptions.
 
 
 
+### Mac launch checks
+
+Quit Roblox with Command + Q before starting a fresh session. Use **Performance → Test 30 FPS** and **Launch Roblox** to check a target below a 60 Hz display limit. This selects 30 until you change it back. The Performance panel compares the saved target and selected flags with the files on disk. Browser Play rebuilds both from the saved profile before a cold start.
+
+For selected FastFlags, choose **Use Player folder** when prompted if user preferences alone have no effect. The temporary file can cause app signature checks to fail. If you choose **Preferences only**, the setting remains available under Graphics. **Clear overrides** removes the managed flags.
+
+During startup FiveStrap checks the beginning of new local Player logs for selected flag names in LoadClientSettingsFromLocal entries. It shows counts only and never uploads log contents. Missing log entries are inconclusive. A matching file or log entry does not guarantee a visible effect.
+
 ### Mac FPS overlay
 
 On macOS 12.3 or later, enable **Settings → Draggable FPS counter**. Grant Screen Recording access and reopen FiveStrap if prompted. The overlay follows the foreground Roblox window. Drag to move it, right-click to hide it, and use Settings to show or reset it.

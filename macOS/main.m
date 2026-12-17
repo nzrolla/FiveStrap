@@ -29,7 +29,7 @@ static void say(NSString *text){deliverWebMessage(mainView,@{@"status":text});}
 static BOOL valid(NSString *p){
  if(!p.length)return NO;
  NSString *bid=[[NSBundle bundleWithPath:p]bundleIdentifier];
- return ([bid isEqualToString:bundle]||[bid isEqualToString:@"com.roblox.Roblox"])&&(exists(at(p,@"Contents/MacOS/RobloxPlayer"))||exists(at(p,@"Contents/MacOS/Roblox"))||exists(at(p,@"Contents/MacOS/RobloxPlayerInstaller")));
+ return ([bid isEqualToString:bundle]||[bid isEqualToString:@"com.roblox.Roblox"])&&(exists(at(p,@"Contents/MacOS/RobloxPlayer"))||exists(at(p,@"Contents/MacOS/Roblox")));
 }
 static BOOL running(NSString *bid){return [[NSRunningApplication runningApplicationsWithBundleIdentifier:bid]count]>0;}
 static BOOL inGame(){NSString *bid=[[[NSWorkspace sharedWorkspace]frontmostApplication]bundleIdentifier];return [bid isEqualToString:bundle]||[bid isEqualToString:@"com.roblox.Roblox"];}
@@ -55,6 +55,7 @@ static BOOL writeSet(NSDictionary *next,NSDictionary *old){
  }
  return YES;
 }
+#import "LaunchChecks.h"
 static NSString *livePlayer;
 static BOOL checkingPlayer;
 static void checkPlayer(void){
@@ -73,6 +74,7 @@ static void syncUI(){
  NSDictionary *d=snapshot();if(!d){say(@"Cannot read your settings. Check file permissions.");return;}
  NSBundle *b=valid(player)?[NSBundle bundleWithPath:player]:nil;
  deliverWebMessage(mainView,@{@"load":d,@"player":b?player:@"",@"version":[b objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"",@"undo":@(exists(backup))});
+ inspectDisk(nil);
 }
 static void commit(NSDictionary *msg,BOOL undo){
  if(running(bundle)||running(@"com.roblox.Roblox")){say(@"Quit Roblox with ⌘Q before saving or restoring.");return;}
@@ -85,9 +87,13 @@ static void commit(NSDictionary *msg,BOOL undo){
  if(![(old[@"profile"]?:@"") isEqual:msg[@"beforeProfile"]]){syncUI();say(@"Profile changed. Review and apply again.");return;}
  if(![old[@"xml"]length]){say(@"Launch Player once before applying changes.");return;}
  if(![old[@"xml"]isEqualToString:msg[@"beforeXML"]]||![(old[@"flags"]?:@"")isEqualToString:msg[@"beforeFlags"]]){syncUI();say(@"Settings changed outside FiveStrap. Reloaded. Please try again.");return;}
- if(!put(backup,encode(old))){say(@"Backup failed. No changes made.");return;}
+ if([msg[@"launch"]boolValue])next=withDeliveryChoice(next);
  }
- if((next[@"flags"]&&![[NSFileManager defaultManager]createDirectoryAtPath:at(NSHomeDirectory(),@"Library/Preferences/com.roblox.Roblox") withIntermediateDirectories:YES attributes:nil error:NULL])||!writeSet(next,old)){say(@"Could not write preferences. Check permissions.");return;}
+ if(undo){
+  if(next[@"flags"]&&![[NSFileManager defaultManager]createDirectoryAtPath:flags.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL]){say(@"Cannot restore Player flags.");return;}
+  if(!writeSet(next,old)){say(@"Restore failed. Check file permissions.");return;}
+ }else if(!persistPreferences(next,old)){say(@"Could not save safely. Quit Roblox, refresh and check permissions.");return;}
+ sessionNumber++;lastCheck=nil;
  if(undo)put(backup,nil);
  syncUI();say(undo?@"Previous settings restored.":@"Saved. Roblox may ignore unsupported preferences.");
  if(!undo&&[msg[@"launch"]boolValue]){
@@ -97,8 +103,9 @@ static void commit(NSDictionary *msg,BOOL undo){
   if(!cleanupFlags()||!signedPlayer()){say(@"Cannot verify Roblox.app for temporary flags. Check ClientSettings and your selected app.");return;}
   if(!prepareFlags(profile))return;
  }
- if([[NSWorkspace sharedWorkspace]openURL:[NSURL fileURLWithPath:player]])say(@"Opening Roblox with saved preferences…");
- else{cleanupFlags();say(@"Player did not open. Check the selected app and Graphics options.");}
+ monitorLaunch(profile);
+ if([[NSWorkspace sharedWorkspace]openURL:[NSURL fileURLWithPath:player]])say(@"Opening Roblox. Check Player settings on the Performance tab.");
+ else{sessionNumber++;cleanupFlags();say(@"Player did not open. Check the selected app and Graphics options.");}
  }
 }
 static void spotify(NSString *action){
@@ -146,7 +153,7 @@ static void spotify(NSString *action){
  if(smokeMode){
  if([op isEqualToString:@"load"])deliverWebMessage(mainView,@{@"load":@{@"xml":@"<roblox><Item class=\"UserGameSettings\"><Properties><bool name=\"Fullscreen\">false</bool></Properties></Item></roblox>"},@"version":@"Test",@"player":@"Test",@"undo":@NO});
  if([op isEqualToString:@"loaded"]){
-  [mainView evaluateJavaScript:@"FS.field(FS.apply(old,{...values(),fps:144,options:[0]}).xml,'FramerateCap')==='144' && $('fps').value==='60' && !!$('meter')" completionHandler:^(id value,NSError *error){
+  [mainView evaluateJavaScript:@"FS.field(FS.apply(old,{...values(),fps:144,options:[0]}).xml,'FramerateCap')==='144' && $('fps').value==='60' && !!$('meter') && FS.inspect(FS.replay(FS.apply(old,{...values(),fps:30,options:[0]}))).includes('Player file 30 · Preferences 2/2')" completionHandler:^(id value,NSError *error){
    if(error||![value boolValue])exit(45);
    homeLoaded=YES;checkReady();
   }];
@@ -161,6 +168,12 @@ static void spotify(NSString *action){
  if([op isEqualToString:@"autoUpdate"]){
  BOOL on=[m[@"on"]boolValue];[[NSUserDefaults standardUserDefaults]setBool:!on forKey:offKey];
  if(!on){pending=nil;reportUpdate(@"Automatic updates off");}else{reportUpdate(@"Automatic checks enabled");checkApp(NO);}
+ }
+ if([op isEqualToString:@"inspect"])inspectDisk(nil);
+ if([op isEqualToString:@"fresh"]){
+  NSDictionary *current=snapshot();
+  if(!current){say(@"Cannot read current Player preferences.");return;}
+  deliverWebMessage(mainView,@{@"fresh":current,@"launch":@([m[@"launch"]boolValue])});
  }
  if([op isEqualToString:@"load"])syncUI();
  if([op isEqualToString:@"first"]&&valid(player))[[NSWorkspace sharedWorkspace]openURL:[NSURL fileURLWithPath:player]];
@@ -201,6 +214,7 @@ int main(){
  if(!valid(player))player=at(NSHomeDirectory(),@"Applications/Roblox.app");
  if(!valid(player))player=at(NSHomeDirectory(),@"Library/Roblox/UnzippedBundle/RobloxPlayer.app");
  if(!valid(player))player=[[[NSWorkspace sharedWorkspace]URLForApplicationWithBundleIdentifier:bundle]path];
+ if(!valid(player))player=nil;
  NSMenu *menu=[NSMenu new]; NSMenuItem *file=[NSMenuItem new],*edit=[NSMenuItem new];
  [menu addItem:file];[menu addItem:edit];
  NSMenu *a=[[NSMenu alloc]initWithTitle:@"FiveStrap"],*e=[[NSMenu alloc]initWithTitle:@"Edit"];[file setSubmenu:a];[edit setSubmenu:e];
@@ -222,6 +236,7 @@ int main(){
  if(smokeMode){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,25*NSEC_PER_SEC),dispatch_get_main_queue(),^{NSLog(@"UI startup timed out");exit(1);});}
  if(smokeMode){
  if(!gameLink([NSURL URLWithString:@"roblox-player:1+launchmode:play"])||!gameLink([NSURL URLWithString:@"roblox://experiences/start?placeId=123"])||gameLink([NSURL URLWithString:@"https://example.com"]))exit(35);
+ if(loggedKeys(@"other FFlagDebugSkyGray\nLoadClientSettingsFromLocal: DFIntTextureQualityOverride",@[@"FFlagDebugSkyGray",@"DFIntTextureQualityOverride"])!=1)exit(48);
  settingsTest();updateTest();testLaunchFrame();showLaunch();finishLaunch();
  }else [NSTimer scheduledTimerWithTimeInterval:14400 repeats:YES block:^(NSTimer *timer){checkApp(NO);}];
  [window makeKeyAndOrderFront:nil];[app activateIgnoringOtherApps:YES];[app run];

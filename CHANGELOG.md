@@ -1,5 +1,11 @@
 # Updates
 
+## 2026-12-17 · FiveStrap v1.6.6
+
+- Rebuild the Mac FPS target and selected FastFlags from the saved profile on browser cold starts. Merge fresh Player preferences on direct launches and preserve other values.
+- Write managed flag values in text format and offer Player folder delivery on first use. Exclude installer-only apps from Player selection.
+- Show saved versus on-disk targets, local flag counts and startup log evidence in Performance. Add a 30 FPS test preset. Windows receives the matching release version.
+
 ## 2026-12-17 · FiveStrap v1.6.5
 
 - Center the browser loading panel on the display under the pointer and adjust its size for 1440p, 4K and scaled displays.

@@ -69,7 +69,24 @@ function displayVersion(){
  $('check').textContent=FS.comparePlayer(installed,live);
  $('path').textContent=$('check').textContent;
 }
+$('inspect').onclick=()=>post('inspect');
+$('testCap').onclick=()=>{$('fps').value='30';sync();tell('30 FPS selected. Quit Roblox, then click Launch Roblox. Use Shift + F5 in a game.')};
 function receive(msg){
+ if(msg.fresh){
+  const data=msg.fresh;
+  if((data.profile||'')!==(old.profile||'')){post('load');tell('Profile changed. Review and retry.');return}
+  try{
+   const p=values();
+   if(p.full!==null&&old.xml&&FS.field(old.xml,'Fullscreen')===String(p.full))p.full=null;
+   post('save',{data:FS.apply(data,p),beforeProfile:data.profile||'',beforeXML:data.xml,beforeFlags:data.flags||'',launch:msg.launch});
+  }catch(e){tell(e.message)}
+  return;
+ }
+ if(msg.disk){
+  try{$('diskState').textContent=FS.inspect(msg.disk)+' · '+msg.display}catch(e){$('diskState').textContent=e.message}
+  $('launchState').textContent=msg.launchState||'File values cannot confirm the in-game frame rate. Compare with Shift + F5.';
+  return;
+ }
  if(typeof msg.live==='string'){live=msg.live;displayVersion();return}
  if(typeof msg.meter==='boolean'){
   $('meter').checked=msg.meter;$('meterStatus').textContent=msg.meterStatus;
@@ -99,8 +116,9 @@ function receive(msg){
  }catch(e){tell(e.message)}finally{post('loaded')}
 }
 function save(launch){
+ if(Number($('fps').value)>240)tell('Above 240 FPS is experimental on Mac.');
  if(launch&&!old.xml){post('first');return}
- try{post('save',{data:FS.apply(old,values()),beforeProfile:old.profile||'',beforeXML:old.xml,beforeFlags:old.flags||'',launch})}catch(e){tell(e.message)}
+ post('fresh',{launch});
 }
 $('save').onclick=()=>save(false);$('go').onclick=()=>save(true);
 $('music').onchange=()=>{post('music',{on:$('music').checked});tell('Apply to remember this on the next launch. Spotify may ask for Automation access.')};

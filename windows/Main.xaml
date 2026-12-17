@@ -170,7 +170,7 @@
 <DockPanel VerticalAlignment="Center">
 <Button Name="Launch" FontSize="16" RenderTransformOrigin=".5,.5" DockPanel.Dock="Right" Foreground="#180F09" Background="{StaticResource orange}" BorderBrush="#FF793B" Padding="25,13"><StackPanel Orientation="Horizontal"><Path Data="M0,0 L11,6.5 0,13Z" Fill="#19100A" VerticalAlignment="Center"/><TextBlock Text="Launch Roblox" FontWeight="SemiBold" Margin="11,0,0,0"/></StackPanel></Button>
 <Button Name="Apply" Padding="16,0" FontSize="15" DockPanel.Dock="Right" Margin="0,0,12,0" Width="122"><StackPanel Orientation="Horizontal"><Path Data="M1,7 L6,12 L15,2" Stroke="#F4F5F6" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/><TextBlock Text="Apply" Margin="9,0,0,0"/></StackPanel></Button>
-<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,30,0"><Border Background="#3A3C42" Width="1" Height="20" Margin="0,0,20,0"/><TextBlock FontFamily="Consolas" FontSize="13" Foreground="#969BA4" Text="v1.6.5" VerticalAlignment="Center"/></StackPanel>
+<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,30,0"><Border Background="#3A3C42" Width="1" Height="20" Margin="0,0,20,0"/><TextBlock FontFamily="Consolas" FontSize="13" Foreground="#969BA4" Text="v1.6.6" VerticalAlignment="Center"/></StackPanel>
 <Ellipse Width="7" Height="7" Fill="#FF8439" Margin="7,0,11,0"/>
 <TextBlock Name="Status" FontSize="13" Style="{StaticResource hint}" VerticalAlignment="Center" MaxHeight="60" TextTrimming="CharacterEllipsis" ToolTipService.InitialShowDelay="200"/>
 </DockPanel></Border>
