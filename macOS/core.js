@@ -24,9 +24,30 @@ function parse(s){
  return {accepted,skipped}
 }
 function field(xml,name,val){
- const re=new RegExp('(<(?:int|token|bool)\\s+name=["\x27]'+name+'["\x27]\\s*>)([^<]*)(</(?:int|token|bool)>)','g');
- const hits=[...xml.matchAll(re)];if(hits.length!==1)throw Error('Player preference unavailable: '+name);
- return val===undefined?hits[0][2].trim():xml.replace(re,(_,a,b,c)=>a+val+c);
+ if(!['FramerateCap','Fullscreen','SavedQualityLevel'].includes(name))throw Error('Unknown preference.');
+ const re=new RegExp('<!--[\\s\\S]*?-->|(<(int|int64|token|bool|float|double)\\b(?=[^>]*\\sname\\s*=\\s*["\\x27]'+name+'["\\x27])[^>]*>)([^<]*)(</\\2\\s*>)', 'g');
+ const hits=[...xml.matchAll(re)].filter(m=>m[1]);
+ if(!hits.length){
+  if(val===undefined&&name==='FramerateCap')return '0';
+  if(val!==undefined&&name!=='Fullscreen'){
+   const props=[...xml.matchAll(/<Properties\b[^>]*>/g)];
+   const target=props.length===1?props[0]:props.find(m=>/<Item\b[^>]*class=["']UserGameSettings["'][^>]*>\s*$/.test(xml.slice(0,m.index)));
+   if(target){
+    const pos=target.index+target[0].length,tag=name==='FramerateCap'?'int':'token';
+    return xml.slice(0,pos)+'\n\t<'+tag+' name="'+name+'">'+val+'</'+tag+'>'+xml.slice(pos);
+   }
+  }
+ }
+ if(hits.length!==1)throw Error('Player preference unavailable: '+name);
+ const [match,open,tag,content,close]=hits[0];
+ if(val===undefined)return content.trim();
+ const pos=hits[0].index;
+ return xml.slice(0,pos)+open+val+close+xml.slice(pos+match.length);
+}
+function fpsTarget(old,profile){
+ const current=Number(field(old.xml,'FramerateCap'));
+ const saved=profile.fps;
+ return [saved,current].find(n=>Number.isInteger(n)&&n>0&&n<=1000)||60;
 }
 function apply(old,p){
  if(!old.xml)throw Error('Open Roblox once, quit it, then refresh.');
@@ -43,10 +64,10 @@ function apply(old,p){
  for(const [key,value] of Object.entries(picked)){
  original[key]={present:Object.prototype.hasOwnProperty.call(existing,key),value:existing[key],applied:value};existing[key]=value
  }
- let data={xml,profile:JSON.stringify({original,options:p.options,custom,music:p.music})};
+ let data={xml,profile:JSON.stringify({original,fps:p.fps,compat:!!p.compat,options:p.options,custom,music:p.music})};
  if(old.flags||Object.keys(existing).length)data.flags=JSON.stringify(existing,null,2);
  return data;
 }
-return {parse,groups,apply,field,obj}
+return {parse,groups,apply,field,obj,fpsTarget}
 })();
 if(typeof module!=='undefined')module.exports=FS;

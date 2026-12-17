@@ -1,5 +1,10 @@
 # Updates
 
+## 2026-12-17 · FiveStrap v1.6.3
+
+- Fixed Mac saves when the FPS preference is missing, zero or negative. Remember the target for browser launches and verify preference writes.
+- Added an optional temporary ClientSettings file for Mac Player builds that ignore FastFlags in preferences. Added Mac file recovery and WebKit tests. Windows only receives a version bump for the updater.
+
 ## 2026-12-17 · FiveStrap v1.6.2
 
 - Open Roblox Play links with FiveStrap on Windows and macOS. Settings can restore previous handlers.

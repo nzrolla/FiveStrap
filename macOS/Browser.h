@@ -5,16 +5,38 @@ static BOOL gameLink(NSURL *url){
  if([url.scheme.lowercaseString isEqual:@"roblox"])return raw.length>7;
  return [raw.lowercaseString hasPrefix:@"roblox-player:1+"];
 }
-static void openGame(NSURL *url){
- if(!gameLink(url)||smokeMode)return;
- // Deliver the URL only to the signed Player, never to the default handler (ourselves).
- NSString *req=@"anchor apple generic and certificate leaf[subject.O] = \"Roblox Corporation\" and (identifier \"com.roblox.RobloxPlayer\" or identifier \"com.roblox.Roblox\")";
- if(!valid(player)||!runTool(@"/usr/bin/codesign",@[@"--verify",@"-R",req,player])){
+static NSURL *queuedGame;
+static void launchGame(NSURL *url,NSDictionary *profile){
+ if(!cleanupFlags()||!signedPlayer()){
   say(@"Select an official signed Roblox.app in Settings, then press Play again.");return;
  }
+ if(!prepareFlags(profile))return;
  NSWorkspaceOpenConfiguration *cfg=[NSWorkspaceOpenConfiguration configuration];
  [[NSWorkspace sharedWorkspace]openURLs:@[url] withApplicationAtURL:[NSURL fileURLWithPath:player] configuration:cfg completionHandler:^(NSRunningApplication *runningApp,NSError *error){
-  dispatch_async(dispatch_get_main_queue(),^{say(error?@"Could not open this game. Check your selected Roblox app.":@"Opening browser game…");});
+  dispatch_async(dispatch_get_main_queue(),^{if(error)cleanupFlags();say(error?@"Could not open this game. Check your selected Roblox app.":@"Opening browser gameâ€¦");});
+ }];
+}
+static void openGame(NSURL *url){
+ if(!gameLink(url)||smokeMode)return;
+ if(!homeLoaded){queuedGame=url;return;}
+ NSDictionary *profile=decode(readFile(settings));
+ if(![profile isKindOfClass:NSDictionary.class])profile=@{};
+ NSString *before=readFile(xml);
+ NSNumber *cap=profile[@"fps"];
+ if(playerRunning()||![cap isKindOfClass:NSNumber.class]||cap.intValue<1||cap.intValue>1000||!before){
+  launchGame(url,profile);return;
+ }
+ // Keep the game URL native. Only send the preferences and target to the shared XML editor.
+ [mainView callAsyncJavaScript:@"return FS.field(text,'FramerateCap',target)" arguments:@{@"text":before,@"target":cap} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id result,NSError *error){
+  if(error||![result isKindOfClass:NSString.class]||!validXML(result)){
+   say(@"Cannot read the frame limit. Refresh Player settings and retry.");return;
+  }
+  if(![before isEqual:result]&&!playerRunning()){
+   if(![before isEqual:readFile(xml)]||!put(at(root,@"before-browser.xml"),before)||!put(xml,result)||![readFile(xml)isEqual:result]){
+    say(@"Could not save the frame limit. Check Player settings and retry.");return;
+   }
+  }
+  launchGame(url,profile);
  }];
 }
 static NSURL *currentHandler(NSString *scheme){

@@ -14,13 +14,13 @@ function tab(i){
 }
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>tab(i));
 $('choose').onclick=()=>tab(2);
-for(const n of [60,120,144,165,240,360]){
+for(const n of [30,60,120,144,165,240]){
  const b=document.createElement('button');b.textContent=n;b.onclick=()=>{ $('fps').value=n;sync() };$('caps').append(b)
 }
 const options=FS.groups.map(([name])=>{
  const label=document.createElement('label'),el=document.createElement('input');el.type='checkbox';el.onchange=sync;label.append(el,name);$('options').append(label);return el
 });
-function values(){return {fps:Number($('fps').value),low:$('low').checked,options:options.flatMap((el,i)=>el.checked?[i]:[]),custom:JSON.stringify(custom),music:$('music').checked,full:$('full').disabled?null:$('full').checked}}
+function values(){return {compat:$('compat').checked,fps:Number($('fps').value),low:$('low').checked,options:options.flatMap((el,i)=>el.checked?[i]:[]),custom:JSON.stringify(custom),music:$('music').checked,full:$('full').disabled?null:$('full').checked}}
 function active(){return Object.assign({},...values().options.map(i=>FS.groups[i][1]),custom)}
 function sync(){
  const p=values();$('fps').style.width=(Math.max(1,$('fps').value.length)*.65+.31)+'em';
@@ -71,15 +71,16 @@ function receive(msg){
  options.forEach((el,i)=>el.checked=(profile.options||[]).includes(i));$('low').checked=false;
  $('full').disabled=true;
  if(old.xml){
- $('fps').value=FS.field(old.xml,'FramerateCap');
+ $('fps').value=FS.fpsTarget(old,profile);
+ $('compat').checked=!!profile.compat;
  try{$('full').checked=FS.field(old.xml,'Fullscreen')==='true';$('full').disabled=false}catch{}
  }
- sync();post('loaded');tell(old.xml?'Ready. Quit Roblox before applying changes.':'Launch Roblox once, quit it, then refresh in Settings.');
- }catch(e){tell(e.message)}
+ sync();tell(old.xml?'Ready. Quit Roblox before applying changes.':'Launch Roblox once, quit it, then refresh in Settings.');
+ }catch(e){tell(e.message)}finally{post('loaded')}
 }
 function save(launch){
  if(launch&&!old.xml){post('first');return}
- try{post('save',{data:FS.apply(old,values()),beforeXML:old.xml,beforeFlags:old.flags||'',launch})}catch(e){tell(e.message)}
+ try{post('save',{data:FS.apply(old,values()),beforeProfile:old.profile||'',beforeXML:old.xml,beforeFlags:old.flags||'',launch})}catch(e){tell(e.message)}
 }
 $('save').onclick=()=>save(false);$('go').onclick=()=>save(true);
 $('music').onchange=()=>{post('music',{on:$('music').checked});tell('Apply to remember this on the next launch. Spotify may ask for Automation access.')};

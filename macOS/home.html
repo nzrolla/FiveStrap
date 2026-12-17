@@ -1,12 +1,12 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://clientsettings.roblox.com https://clientsettingscdn.roblox.com; object-src 'none'; frame-src 'none'; base-uri 'none'">
 <title>FiveStrap</title><link rel="stylesheet" href="main.css">
-<header><img width="44" height="44" src="Five.png"><strong>FiveStrap</strong><nav><button class="on">Performance</button><button>Graphics</button><button>Settings</button></nav><small>MAC &nbsp; / &nbsp; 1.6.2</small></header>
+<header><img width="44" height="44" src="Five.png"><strong>FiveStrap</strong><nav><button class="on">Performance</button><button>Graphics</button><button>Settings</button></nav><small>MAC &nbsp; / &nbsp; 1.6.3</small></header>
 <main>
 <section>
 <div class="hero"><div><input id="fps" type="text" maxlength="4" value="60" aria-label="Frame rate limit" inputmode="numeric"><b>FPS</b></div><i>Frame rate limit</i></div>
 <div class="body">
 <input type="range" id="scale" min="1" max="1000" value="60" aria-label="Frame rate"><div class="ticks"><span>1</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span><span>600</span><span>700</span><span>800</span><span>900</span><span>1000</span></div>
-<div id="caps" class="row"></div>
+<small>Roblox officially supports up to 240 FPS. Your display and the game can limit actual FPS.</small><div id="caps" class="row"></div>
 <div class="box line"><b>Graphics</b><div class="grow"><strong id="quality">Standard graphics</strong><small id="summary"></small></div><button class="metal lowest">Lowest graphics + flags</button></div>
 <div class="box line"><b>Roblox Player</b><div class="grow"><strong id="build"></strong><small id="path"></small></div><button id="choose" class="metal">Change version</button></div>
 </div></section>
@@ -15,7 +15,8 @@
 <div class="box"><div class="row"><strong>Graphics options</strong><button id="custom" class="metal">Custom FastFlags</button><button id="preview">Preview flags</button></div>
 <div id="options" class="columns"><label><input type="checkbox" id="low">Set level 1 once</label></div>
 <small>Level 1 applies once. Individual effects stay overridden until cleared.</small></div>
-<p>Mac flags use your preferences folder. Some Player versions may ignore them. FiveStrap leaves Roblox.app unchanged.</p>
+<label><input type="checkbox" id="compat">Also load FastFlags from Roblox.app at launch</label>
+<p>Use if Player ignores preferences. FiveStrap temporarily adds a ClientSettings file inside Roblox.app, which can cause signature checks to fail. Launch through FiveStrap. Existing files are never replaced.</p>
 </div></section>
 <section hidden><h1>Settings</h1><div class="body">
 <div class="box"><div class="row"><strong>Player version</strong><button id="browse" class="metal">Choose Roblox.app</button><button id="refresh">Refresh</button><button id="download">Get Roblox ↗</button></div>

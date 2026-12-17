@@ -17,3 +17,19 @@ assert.throws(()=>fs.apply(before,{...a,fps:1001}));
 assert.throws(()=>fs.parse('{"DFIntTextureQualityOverride":true}'));
 assert.throws(()=>fs.apply({},a));
 console.log('Mac settings merge, one-time quality, filtering and recovery checks passed.');
+const missing='<roblox><Item class="UserGameSettings"><Properties>\n<bool name="Fullscreen">false</bool></Properties></Item></roblox>';
+const defaults={...a,full:null,compat:true};
+assert.equal(fs.fpsTarget({xml:missing},{}),60);
+const saved=fs.apply({xml:missing},defaults);
+assert.equal(fs.field(saved.xml,'FramerateCap'),'165');
+assert.equal(fs.field(saved.xml,'SavedQualityLevel'),'1');
+assert.equal(JSON.parse(saved.profile).compat,true);
+assert.equal(fs.fpsTarget({xml:missing},JSON.parse(saved.profile)),165);
+for(const x of ['-1','0','60']){
+ const text='<roblox><!-- <int name="FramerateCap">12</int> --><int64 extra="yes" name = "FramerateCap" >'+x+'</int64></roblox>';
+ assert.equal(fs.fpsTarget({xml:text},{}),60);
+ assert.equal(fs.field(text,'FramerateCap',144),text.replace('>'+x+'<','>144<'));
+}
+assert.throws(()=>fs.field(xml+xml,'FramerateCap',120));
+assert.throws(()=>fs.field('<roblox/>','FramerateCap',120));
+console.log('Missing preferences, default caps, saved targets and XML variants passed.');
