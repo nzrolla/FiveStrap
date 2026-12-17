@@ -47,7 +47,10 @@ $('json').oninput=validate;$('custom').onclick=()=>edit(false);$('preview').oncl
 $('accept').onclick=()=>{custom=FS.parse($('json').value).accepted;sync();$('modal').hidden=true;tell('Apply or launch to save your flags.')};
 $('cancel').onclick=()=> $('modal').hidden=true;
 document.onkeydown=e=>{if(e.key==='Escape')$('modal').hidden=true};
+$('autoUpdate').onchange=()=>post('autoUpdate',{on:$('autoUpdate').checked});
+$('checkUpdate').onclick=()=>post('checkUpdate');
 function receive(msg){
+ if(msg.updates){$('autoUpdate').checked=msg.auto;$('updateState').textContent=msg.updates;return}
  if(msg.status)tell(msg.status);
  if(!msg.load)return;
  old=msg.load;
@@ -85,4 +88,3 @@ $('live').onclick=async()=>{
  catch{$('check').textContent='Could not check LIVE. Use Get Roblox for the current release.'}
 };
 post('load');
-

@@ -25,6 +25,7 @@ static void deliverWebMessage(WKWebView *view,NSDictionary *msg){
  NSString *json=encode(msg);if(json)[view evaluateJavaScript:[NSString stringWithFormat:@"receive(%@)",json] completionHandler:nil];
 }
 static void say(NSString *text){deliverWebMessage(mainView,@{@"status":text});}
+#import "Updates.h"
 static BOOL valid(NSString *p){
  if(!p.length)return NO;
  NSString *bid=[[NSBundle bundleWithPath:p]bundleIdentifier];
@@ -118,6 +119,12 @@ static void spotify(NSString *action){
  if([op isEqualToString:@"loaded"]){homeLoaded=YES;checkReady();}
  return;
  }
+ if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
+ if([op isEqualToString:@"checkUpdate"])checkApp(YES);
+ if([op isEqualToString:@"autoUpdate"]){
+ BOOL on=[m[@"on"]boolValue];[[NSUserDefaults standardUserDefaults]setBool:!on forKey:offKey];
+ if(!on){pending=nil;reportUpdate(@"Automatic updates off");}else{reportUpdate(@"Automatic checks enabled");checkApp(NO);}
+ }
  if([op isEqualToString:@"load"])syncUI();
  if([op isEqualToString:@"first"]&&valid(player))[[NSWorkspace sharedWorkspace]openURL:[NSURL fileURLWithPath:player]];
  if([op isEqualToString:@"browse"]){
@@ -129,6 +136,12 @@ static void spotify(NSString *action){
  if([op isEqualToString:@"save"]||[op isEqualToString:@"undo"])commit(m,[op isEqualToString:@"undo"]);
  if([op isEqualToString:@"download"])[[NSWorkspace sharedWorkspace]openURL:[NSURL URLWithString:@"https://www.roblox.com/download"]];
  if([op isEqualToString:@"folder"])[[NSWorkspace sharedWorkspace]openURL:[NSURL fileURLWithPath:root]];
+}
+-(void)applicationWillTerminate:(NSNotification*)n{
+ if(pending&&!installMac(NSBundle.mainBundle.bundlePath,pending,pendingVersion)){
+ NSAlert *alert=[NSAlert new];alert.messageText=@"FiveStrap could not install the update.";
+ alert.informativeText=@"Move the app to a writable Applications folder and try again. Your current version is unchanged.";[alert runModal];
+ }
 }
 -(BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)sender{return YES;}
 -(void)windowWillClose:(id)note{[app terminate:nil];}
@@ -166,10 +179,7 @@ int main(){
  mainView=[host page:@"home.html" width:940 height:680];[window setContentView:mainView];
  [NSTimer scheduledTimerWithTimeInterval:1 target:host selector:@selector(tick:) userInfo:nil repeats:YES];
  if(smokeMode){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,25*NSEC_PER_SEC),dispatch_get_main_queue(),^{NSLog(@"UI startup timed out");exit(1);});}
+ if(smokeMode)updateTest();else [NSTimer scheduledTimerWithTimeInterval:14400 repeats:YES block:^(NSTimer *timer){checkApp(NO);}];
  [window makeKeyAndOrderFront:nil];[app activateIgnoringOtherApps:YES];[app run];
  }return 0;
 }
-
-
-
-

@@ -11,9 +11,9 @@ for n in 16 32 128 256 512; do
   sips -z "$((n*2))" "$((n*2))" ../windows/Five.png --out "$out/FiveStrap.iconset/icon_${n}x${n}@2x.png" >/dev/null
 done
 iconutil -c icns "$out/FiveStrap.iconset" -o "$app/Contents/Resources/FiveStrap.icns"
-xcrun clang -DMAC_SDK -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -fobjc-arc -Os -framework UniformTypeIdentifiers -framework Cocoa -framework WebKit main.m -o "$app/Contents/MacOS/FiveStrap"
+printf 'static NSString *const releaseKey=@"%s", *const testProof=@"%s";\n' "$(tr -d '\r\n' < ../update-key.txt)" "$(tr -d '\r\n' < ../update-test.txt)" > "$out/UpdateKey.h"
+xcrun clang -I"$out" -framework Security -DMAC_SDK -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -fobjc-arc -Os -framework UniformTypeIdentifiers -framework Cocoa -framework WebKit main.m -o "$app/Contents/MacOS/FiveStrap"
 codesign --force --sign - "$app"
 codesign --verify --strict --verbose "$app"
 lipo "$app/Contents/MacOS/FiveStrap" -verify_arch arm64 x86_64
 ditto -c -k --sequesterRsrc --keepParent "$app" "$out/FiveStrap-macOS.zip"
-

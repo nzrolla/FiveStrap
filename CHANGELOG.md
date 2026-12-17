@@ -1,5 +1,9 @@
 # Updates
 
+## 2026-12-17 · FiveStrap v1.6.1
+
+- Added automatic launcher updates for Windows and macOS with Settings controls, release signature checks and installation on quit. Older releases need a one-time manual upgrade.
+
 ## 2026-12-17 · Mac build verification
 
 - Corrected the architecture verification command so the workflow can package the signed application.
@@ -12,4 +16,3 @@
 - Added a Mac Spotify mini player with playback, progress and optional timed lyrics.
 - Added a macOS build script and automated checks. Live Mac gameplay still needs testing.
 - Imported the existing Windows 1.6 launcher, including separate Spotify and FPS visibility controls. This update leaves the Windows executable unchanged.
-

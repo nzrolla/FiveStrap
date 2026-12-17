@@ -164,21 +164,15 @@
 <CheckBox Name="Full" Content="Start Roblox in fullscreen"/>
 <CheckBox Name="Alt" Content="Let Windows handle Alt + Enter"/>
 </StackPanel></Border></Grid>
-<DockPanel><Button Name="Undo" DockPanel.Dock="Right" Content="Restore last backup"/><TextBlock Style="{StaticResource hint}" Text="Restore the settings saved before your last change." VerticalAlignment="Center"/></DockPanel>
+<DockPanel><Button Name="Undo" DockPanel.Dock="Right" Content="Restore last backup"/><CheckBox Name="AutoUpdates" Content="Auto-update FiveStrap" VerticalAlignment="Center"/><Button Name="CheckNow" Content="Check now" Margin="12,0" ToolTip="Download a verified update and install on exit"/><TextBlock Name="UpdateState" Style="{StaticResource hint}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
 </StackPanel></StackPanel>
 </Grid>
 <Border Grid.Row="2" BorderBrush="#3C3F43" BorderThickness="0,1,0,0" Margin="20,0">
 <DockPanel VerticalAlignment="Center">
 <Button Name="Launch" FontSize="16" RenderTransformOrigin=".5,.5" DockPanel.Dock="Right" Foreground="#180F09" Background="{StaticResource orange}" BorderBrush="#FFAC65" Padding="25,13"><StackPanel Orientation="Horizontal"><Path Data="M0,0 L11,6.5 0,13Z" Fill="#19100A" VerticalAlignment="Center"/><TextBlock Text="Launch Roblox" FontWeight="Bold" Margin="11,0,18,0"/><Path Data="M0,1 L6,7 0,13 M6,1 L12,7 6,13" Stroke="#8A2E00" VerticalAlignment="Center" StrokeThickness="2.5"/></StackPanel></Button>
 <Button Name="Apply" Padding="11,6,3,6" FontSize="15" DockPanel.Dock="Right" Content="Apply" Margin="0,0,12,0" Width="124"/>
-<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,30,0"><Border Background="#3A3C42" Width="1" Height="20" Margin="0,0,20,0"/><TextBlock FontFamily="Consolas" FontSize="13" Foreground="#969BA4" Text="FIVESTRAP  1.6.0" VerticalAlignment="Center"/></StackPanel>
+<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,30,0"><Border Background="#3A3C42" Width="1" Height="20" Margin="0,0,20,0"/><TextBlock FontFamily="Consolas" FontSize="13" Foreground="#969BA4" Text="FIVESTRAP  1.6.1" VerticalAlignment="Center"/></StackPanel>
 <Ellipse Width="7" Height="7" Fill="#FF8439" Margin="7,0,11,0"/>
 <TextBlock Name="Status" FontSize="13" Style="{StaticResource hint}" VerticalAlignment="Center" MaxHeight="60" TextTrimming="CharacterEllipsis" ToolTipService.InitialShowDelay="200"/>
 </DockPanel></Border>
 </Grid></Viewbox></Window>
-
-
-
-
-
-

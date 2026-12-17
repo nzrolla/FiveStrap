@@ -40,3 +40,15 @@ The Mac beta uses the built-in Roblox statistics display (Fn + Shift + F5). The 
 See [the changelog](CHANGELOG.md) for update descriptions.
 
 
+
+## Launcher updates
+
+Starting with v1.6.1, FiveStrap checks GitHub Releases at startup and every four hours while open. It downloads a newer signed stable release for your platform and installs it when you quit. Keep the app in a writable folder. Open Settings to turn automatic updates off or choose **Check now** to download and install on quit. The Roblox LIVE channel is separate.
+
+Older versions need one manual upgrade. Download the [latest release](https://github.com/nzrolla/FiveStrap/releases/latest) and replace the old EXE or app. The updater verifies an RSA signature and a SHA-256 digest. These signatures are separate from Windows Authenticode and Apple notarization.
+
+### Publishing updates
+
+1. Increase the three-part version in the Windows assembly, Mac plist and both interfaces. Increment the Mac bundle build number. Build and test both platforms from the release commit.
+2. Place FiveStrap-1.6.exe and FiveStrap-macOS.zip in one folder. On the release computer run `./tools/Sign-Update.ps1 -Tag v1.6.2 -Directory PATH` with the actual tag and folder. This uses the private key in the publisher's Windows user key store. Keep that profile and key safe. Losing access requires a manual upgrade to trust a new key.
+3. Create a draft GitHub release with that tag, attach both unchanged files, and append both generated HTML comments to the release notes. Verify the uploaded SHA-256 digests before publishing as latest stable. Keep the signature comments when editing the notes.

@@ -19,7 +19,7 @@ using System.Runtime.InteropServices;
 using P=System.IO.Path;
 using Path=System.Windows.Shapes.Path;
 [assembly:AssemblyTitle("FiveStrap")]
-[assembly:AssemblyVersion("1.6.0.0")]
+[assembly:AssemblyVersion("1.6.1.0")]
 public class Config {
  public string Choice="Newest"; public int Api; public bool Close,Alt;
  public bool[] Toggles=new bool[9];
@@ -275,7 +275,7 @@ public partial class Five {
  Click("Allow",()=>Process.Start("https://devforum.roblox.com/t/3966569"));
  Click("Install",()=>Process.Start("https://www.roblox.com/download"));
  Click("Apply",()=>Run(false));Click("Launch",()=>Run(true));Click("Undo",Undo);
- Load();SetupOverlay();SetupVisibility();Page(0);Tell(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes.");
+ Load();SetupOverlay();SetupVisibility();SetupUpdates();Page(0);Tell(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes.");
  }
 #if TEST
  static void Test(){
@@ -285,7 +285,7 @@ public partial class Five {
  win.Measure(new Size(960,716));win.Arrange(new Rect(0,0,960,716));win.UpdateLayout();
  for(int i=0;i<3;i++){Page(i);var view=(FrameworkElement)win.Content;view.Measure(new Size(940,670));view.Arrange(new Rect(0,0,940,670));view.UpdateLayout();var b=new RenderTargetBitmap(940,670,96,96,PixelFormats.Pbgra32);b.Render(view);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(b));using(var s=File.Create("preview"+i+".png"))enc.Save(s);}
  Preset(2);api=2;C<CheckBox>("Alt").IsChecked=true;if(Flags().Count!=17)throw new Exception("Flag coverage");C<CheckBox>("Alt").IsChecked=false;
- TestOverlay();MeterTest();TestVisibility();var exe=P.Combine(root,"RobloxPlayerBeta.exe");File.Copy(Assembly.GetExecutingAssembly().Location,exe);var file=FlagPath(exe);Write(file,Bytes("{\"Other\":1,\"FIntFRMMinGrassDistance\":12}"));
+ TestOverlay();MeterTest();TestVisibility();TestUpdates();var exe=P.Combine(root,"RobloxPlayerBeta.exe");File.Copy(Assembly.GetExecutingAssembly().Location,exe);var file=FlagPath(exe);Write(file,Bytes("{\"Other\":1,\"FIntFRMMinGrassDistance\":12}"));
  Preset(2);fps.Text="321";ApplyTo(exe);
  if(Flags().Count!=13||Node(ReadXml(),"FramerateCap").InnerText!="321"||Node(ReadXml(),"SavedQualityLevel").InnerText!="1"||!File.ReadAllText(file).Contains("Other"))throw new Exception("Apply failed");
  Load();if(api!=0||fps.Text!="321"||Flags().Count!=13)throw new Exception("Profile load failed"); const string pin="DFIntDebugFRMQualityLevelOverride";
@@ -320,26 +320,10 @@ public partial class Five {
  [STAThread]static void Main(string[] args){
  if(args.Length>0&&args[0]=="--frames"){ReadFrames(args);return;}
 #if TEST
+ if(args.Length==1 && args[0]=="--verify-update"){VerifyPublished();return;}
  Test();
 #else
  try{var app=new Application();Init();app.Run(win);}catch(Exception e){MessageBox.Show(e.Message,"FiveStrap");}
 #endif
  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
