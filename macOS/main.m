@@ -201,6 +201,13 @@ static void spotify(NSString *action){
 static Host *host;
 int main(){
  @autoreleasepool{
+ if(getenv("FIVESTRAP_VERIFY_PLAYER")){
+  player=[NSString stringWithUTF8String:getenv("FIVESTRAP_VERIFY_PLAYER")];
+  if(!valid(player))return 51;
+  if(!signedPlayer())return 52;
+  NSLog(@"Official Player signature accepted.");
+  return 0;
+ }
  smokeMode=getenv("FIVESTRAP_SMOKE")!=NULL;
  app=[NSApplication sharedApplication];[app setActivationPolicy:0];host=[Host new];[app setDelegate:host];
  root=at(NSHomeDirectory(),@"Library/Application Support/FiveStrap");

@@ -23,6 +23,18 @@ jobs:
         run: bash macOS/build.sh
       - name: Open launcher and music views with sample settings
         run: FIVESTRAP_SMOKE=1 build/FiveStrap.app/Contents/MacOS/FiveStrap
+      - name: Verify the official Mac Player without launching it
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d)
+          version=$(curl --retry 2 -fsSL https://clientsettings.roblox.com/v2/client-version/MacPlayer/channel/LIVE | jq -er .clientVersionUpload)
+          [[ "$version" =~ ^version-[a-f0-9]+$ ]]
+          curl --retry 2 -fsSL "https://setup.rbxcdn.com/mac/$version-RobloxPlayer.zip" -o "$dir/player.zip"
+          ditto -x -k "$dir/player.zip" "$dir"
+          app="$dir/RobloxPlayer.app"
+          codesign -dv --verbose=4 "$app"
+          codesign --verify --verbose=3 "$app"
+          FIVESTRAP_VERIFY_PLAYER="$app" build/FiveStrap.app/Contents/MacOS/FiveStrap
       - uses: actions/upload-artifact@v4
         with:
           name: FiveStrap-macOS
