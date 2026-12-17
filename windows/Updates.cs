@@ -109,9 +109,9 @@ public partial class Five {
    preference++;staged=null;UpdateStatus(on?"Enabled":"Off");
    if(on)CheckUpdates(false);
   });};
-  Click("CheckNow",()=>CheckUpdates(true));
+  Click("CheckNow",()=>{CheckPlayer();CheckUpdates(true);});
 #if !TEST
-  win.Loaded+=delegate{if(!browserRelay)CheckUpdates(false);};
+  win.Loaded+=delegate{if(!browserRelay){CheckPlayer();CheckUpdates(false);}};
   updateClock.Interval=TimeSpan.FromHours(4);updateClock.Tick+=delegate{CheckUpdates(false);};updateClock.Start();
   win.Closed+=delegate{
    updateClock.Stop();if(staged==null)return;
@@ -127,6 +127,7 @@ public partial class Five {
   Console.WriteLine("Verified signed download "+pkg.version+" bytes "+pkg.bytes.Length);
  }
  static void TestUpdates(){
+  if(!PlayerStatus("0.9.1","0.10.1").StartsWith("Update")||!PlayerStatus("0.10.1","0.10.1").StartsWith("Up to date")||!PlayerStatus("0.11.1","0.10.1").StartsWith("Newer"))throw new Exception("LIVE comparison failed");
   var proof=ReadResource("update-test.txt");var msg="FiveStrap|v1.6.1|test|"+new string('0',64);
   var v=new Version("1.6.1.0");
   if(!Signed(msg,proof)||Signed(msg+"x",proof)||Candidate(new ReleaseInfo{tag_name="v1.6.1"},v)!=null||

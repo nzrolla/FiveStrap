@@ -55,6 +55,20 @@ static BOOL writeSet(NSDictionary *next,NSDictionary *old){
  }
  return YES;
 }
+static NSString *livePlayer;
+static BOOL checkingPlayer;
+static void checkPlayer(void){
+ if(smokeMode||checkingPlayer)return;
+ checkingPlayer=YES;
+ deliverWebMessage(mainView,@{@"live":@"checking"});
+ fetchUpdate(@"https://clientsettings.roblox.com/v2/client-version/MacPlayer/channel/LIVE",1048576,^(NSData *response){
+  checkingPlayer=NO;
+  NSDictionary *obj=response?[NSJSONSerialization JSONObjectWithData:response options:0 error:NULL]:nil;
+  id ver=[obj isKindOfClass:NSDictionary.class]?obj[@"version"]:nil;
+  livePlayer=[ver isKindOfClass:NSString.class]?ver:@"";
+  deliverWebMessage(mainView,@{@"live":livePlayer});
+ });
+}
 static void syncUI(){
  NSDictionary *d=snapshot();if(!d){say(@"Cannot read your settings. Check file permissions.");return;}
  NSBundle *b=valid(player)?[NSBundle bundleWithPath:player]:nil;
@@ -97,6 +111,8 @@ static void spotify(NSString *action){
  NSMutableArray *values=[NSMutableArray array];for(int i=1;i<=7;i++)[values addObject:[[result descriptorAtIndex:i]stringValue]?:@""];
  deliverWebMessage(mini,@{@"song":values});
 }
+#import "Meter.h"
+#import "Launch.h"
 #import "Browser.h"
 @interface Host:NSObject<NSApplicationDelegate,WKScriptMessageHandler>
 @end
@@ -130,16 +146,18 @@ static void spotify(NSString *action){
  if(smokeMode){
  if([op isEqualToString:@"load"])deliverWebMessage(mainView,@{@"load":@{@"xml":@"<roblox><Item class=\"UserGameSettings\"><Properties><bool name=\"Fullscreen\">false</bool></Properties></Item></roblox>"},@"version":@"Test",@"player":@"Test",@"undo":@NO});
  if([op isEqualToString:@"loaded"]){
-  [mainView evaluateJavaScript:@"FS.field(FS.apply(old,{...values(),fps:144,options:[0]}).xml,'FramerateCap')==='144' && $('fps').value==='60'" completionHandler:^(id value,NSError *error){
+  [mainView evaluateJavaScript:@"FS.field(FS.apply(old,{...values(),fps:144,options:[0]}).xml,'FramerateCap')==='144' && $('fps').value==='60' && !!$('meter')" completionHandler:^(id value,NSError *error){
    if(error||![value boolValue])exit(45);
    homeLoaded=YES;checkReady();
   }];
  }
  return;
  }
- if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;if(queuedGame){NSURL *link=queuedGame;queuedGame=nil;openGame(link);}browserStatus();reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
+ if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;checkPlayer();meterMessage(m);if(queuedGame){NSURL *link=queuedGame;queuedGame=nil;openGame(link);}browserStatus();reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
+ if([@[@"meter",@"showMeter",@"resetMeter"] containsObject:op])meterMessage(m);
  if([op isEqualToString:@"browser"])bindBrowser([m[@"on"]boolValue],0);
- if([op isEqualToString:@"checkUpdate"])checkApp(YES);
+ if([op isEqualToString:@"checkUpdate"]){checkApp(YES);checkPlayer();}
+ if([op isEqualToString:@"checkPlayer"])checkPlayer();
  if([op isEqualToString:@"autoUpdate"]){
  BOOL on=[m[@"on"]boolValue];[[NSUserDefaults standardUserDefaults]setBool:!on forKey:offKey];
  if(!on){pending=nil;reportUpdate(@"Automatic updates off");}else{reportUpdate(@"Automatic checks enabled");checkApp(NO);}
@@ -157,6 +175,7 @@ static void spotify(NSString *action){
  if([op isEqualToString:@"folder"])[[NSWorkspace sharedWorkspace]openURL:[NSURL fileURLWithPath:root]];
 }
 -(void)applicationWillTerminate:(NSNotification*)n{
+ if(@available(macOS 12.3,*)){[observer stop];}
  if(!smokeMode)cleanupFlags();
  if(pending&&!installMac(NSBundle.mainBundle.bundlePath,pending,pendingVersion)){
  NSAlert *alert=[NSAlert new];alert.messageText=@"FiveStrap could not install the update.";
@@ -196,13 +215,14 @@ int main(){
  [window setDelegate:(id)host];[window setReleasedWhenClosed:NO];[window setTitle:@"FiveStrap"];[window setMinSize:NSMakeSize(760,620)];[window center];
  panel=[[NSPanel alloc]initWithContentRect:NSMakeRect(30,100,390,190) styleMask:128 backing:2 defer:NO];
  [panel setReleasedWhenClosed:NO];[panel setFloatingPanel:YES];[panel setHidesOnDeactivate:NO];[panel setLevel:3];[panel setCollectionBehavior:257];[panel setMovableByWindowBackground:YES];[panel setFrameAutosaveName:@"FiveStrapMusic"];
+ setupMeter();
  mini=[host page:@"music.html" width:390 height:190];[panel setContentView:mini];if(smokeMode)[panel orderFrontRegardless];
  mainView=[host page:@"home.html" width:940 height:680];[window setContentView:mainView];
  [NSTimer scheduledTimerWithTimeInterval:1 target:host selector:@selector(tick:) userInfo:nil repeats:YES];
  if(smokeMode){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,25*NSEC_PER_SEC),dispatch_get_main_queue(),^{NSLog(@"UI startup timed out");exit(1);});}
  if(smokeMode){
  if(!gameLink([NSURL URLWithString:@"roblox-player:1+launchmode:play"])||!gameLink([NSURL URLWithString:@"roblox://experiences/start?placeId=123"])||gameLink([NSURL URLWithString:@"https://example.com"]))exit(35);
- settingsTest();updateTest();
+ settingsTest();updateTest();showLaunch();finishLaunch();
  }else [NSTimer scheduledTimerWithTimeInterval:14400 repeats:YES block:^(NSTimer *timer){checkApp(NO);}];
  [window makeKeyAndOrderFront:nil];[app activateIgnoringOtherApps:YES];[app run];
  }return 0;

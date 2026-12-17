@@ -68,6 +68,17 @@ function apply(old,p){
  if(old.flags||Object.keys(existing).length)data.flags=JSON.stringify(existing,null,2);
  return data;
 }
-return {parse,groups,apply,field,obj,fpsTarget}
+function comparePlayer(installed,live){
+ if(live==='checking')return 'Checking Roblox LIVE…';
+ if(!/^\d+(?:\.\d+){1,3}$/.test(live))return 'LIVE check unavailable';
+ if(!/^\d+(?:\.\d+){1,3}$/.test(installed))return 'LIVE '+live;
+ const a=installed.split('.').map(Number),b=live.split('.').map(Number);
+ for(let i=0;i<Math.min(a.length,b.length);i++){
+  if(a[i]<b[i])return 'Update available · LIVE '+live;
+  if(a[i]>b[i])return 'Newer than LIVE '+live;
+ }
+ return a.length===b.length?'Up to date on LIVE':'LIVE '+live;
+}
+return {parse,groups,apply,field,obj,fpsTarget,comparePlayer}
 })();
 if(typeof module!=='undefined')module.exports=FS;

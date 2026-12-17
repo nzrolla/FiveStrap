@@ -55,7 +55,21 @@ document.onkeydown=e=>{if(e.key==='Escape')$('modal').hidden=true};
 $('autoUpdate').onchange=()=>post('autoUpdate',{on:$('autoUpdate').checked});
 $('checkUpdate').onclick=()=>post('checkUpdate');
 $('browser').onchange=()=>post('browser',{on:$('browser').checked});
+$('meter').onchange=()=>post('meter',{on:$('meter').checked});
+$('resetMeter').onclick=()=>post('resetMeter');
+$('showMeter').onclick=()=>post('showMeter');
+let installed='',live='checking';
+function displayVersion(){
+ $('check').textContent=FS.comparePlayer(installed,live);
+ $('path').textContent=$('check').textContent;
+}
 function receive(msg){
+ if(typeof msg.live==='string'){live=msg.live;displayVersion();return}
+ if(typeof msg.meter==='boolean'){
+  $('meter').checked=msg.meter;$('meterStatus').textContent=msg.meterStatus;
+  $('showMeter').hidden=!msg.meterHidden;$('resetMeter').disabled=!msg.meter;
+  return;
+ }
  if(typeof msg.browser==='boolean'){$('browser').checked=msg.browser;return}
  if(msg.updates){$('autoUpdate').checked=msg.auto;$('updateState').textContent=msg.updates;return}
  if(msg.status)tell(msg.status);
@@ -64,7 +78,7 @@ function receive(msg){
  try{
  const profile=FS.obj(old.profile||'{}');
  custom=FS.parse(JSON.stringify(profile.custom||{})).accepted;
- $('build').textContent=msg.version||'Select Roblox.app';$('path').textContent=msg.player||'Choose the installed Player in Settings';
+ $('build').textContent=msg.version||'Select Roblox.app';$('path').title=msg.player||'Choose the installed Player in Settings';installed=msg.version||'';displayVersion();
  $('version').textContent=msg.player?msg.version+'   /   '+msg.player:'Roblox Player missing. Choose Roblox.app or get Roblox.';
  $('go').disabled=!msg.player;$('restore').disabled=!msg.undo;
  $('music').checked=!!profile.music;post('music',{on:$('music').checked});
@@ -90,9 +104,5 @@ $('restore').onclick=()=>{
  if(!picking){picking=true;$('restore').textContent='Confirm restore';tell('Restore the last backup? Later changes will be lost.');setTimeout(()=>{picking=false;$('restore').textContent='Restore last backup'},5000)}
  else{picking=false;$('restore').textContent='Restore last backup';post('undo')}
 };
-$('live').onclick=async()=>{
- $('check').textContent='Checking…';
- try{const res=await fetch('https://clientsettings.roblox.com/v2/client-version/MacPlayer/channel/LIVE');const data=await res.json();if(!data.version)throw Error();$('check').textContent='LIVE  '+data.version}
- catch{$('check').textContent='Could not check LIVE. Use Get Roblox for the current release.'}
-};
+$('live').onclick=()=>post('checkPlayer');
 post('load');

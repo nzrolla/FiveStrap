@@ -1,5 +1,11 @@
 # Updates
 
+## 2026-12-17 · FiveStrap v1.6.4
+
+- Added a draggable Mac window FPS counter with saved position, reset, right-click hide and a separate saved cap label.
+- Added an animated browser launch window on Windows and Mac.
+- Check Roblox LIVE at startup alongside the existing launcher updater. Keep the selected Player build and support manual checks.
+
 ## 2026-12-17 · FiveStrap v1.6.3
 
 - Fixed Mac saves when the FPS preference is missing, zero or negative. Remember the target for browser launches and verify preference writes.

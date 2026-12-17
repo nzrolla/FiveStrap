@@ -1,0 +1,16 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FiveStrap" Width="368" Height="138" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" Background="Transparent" AllowsTransparency="True" ShowActivated="False" Topmost="True" ShowInTaskbar="False" FontFamily="Segoe UI">
+<Border Background="#14161A" BorderBrush="#373A40" BorderThickness="1" CornerRadius="18">
+<Grid Margin="27,20,27,26">
+<Grid.RowDefinitions><RowDefinition/><RowDefinition Height="4"/></Grid.RowDefinitions>
+<Image Name="Mark" Width="60" Height="60" Margin="-8,-10,0,0" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality"/>
+<StackPanel Margin="64,-10,0,0" VerticalAlignment="Center">
+<TextBlock FontWeight="Bold" Foreground="White" FontSize="22" Text="FiveStrap"/>
+<TextBlock Name="Stage" FontSize="14" Foreground="#C6C9CE" Text="Preparing Roblox…" Margin="0,4,0,0"/>
+</StackPanel>
+<Border Grid.Row="1" CornerRadius="2" Background="#34363B">
+<Border Width="96" CornerRadius="2" HorizontalAlignment="Left" Background="#FF793B">
+<Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+<Border.Triggers><EventTrigger RoutedEvent="FrameworkElement.Loaded"><BeginStoryboard><Storyboard>
+<DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="0" To="216" Duration="0:0:0.85" AutoReverse="True" RepeatBehavior="Forever" AccelerationRatio=".45" DecelerationRatio=".45"/>
+</Storyboard></BeginStoryboard></EventTrigger></Border.Triggers>
+</Border></Border></Grid></Border></Window>

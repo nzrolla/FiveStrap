@@ -43,13 +43,23 @@ See [the changelog](CHANGELOG.md) for update descriptions.
 
 
 
+### Mac FPS overlay
+
+On macOS 12.3 or later, enable **Settings → Draggable FPS counter**. Grant Screen Recording access and reopen FiveStrap if prompted. The overlay follows the foreground Roblox window. Drag to move it, right-click to hide it, and use Settings to show or reset it.
+
+FiveStrap counts complete ScreenCaptureKit frames for the Player window using timestamps. It does not save or send frames. **CAP** is the saved target. Window updates can be limited by the display, capture rate or an idle scene. Compare 30 and 60 FPS in a moving scene, and use Roblox’s own stats for render rates above your display refresh rate.
+
 ## Play from your browser
+
+A compact FiveStrap window shows launch progress while the Player starts.
 
 In Settings, turn on **Open browser games with FiveStrap**. Keep the launcher in its current folder. Click Play on roblox.com and accept the browser prompt. FiveStrap forwards the game link directly to the selected Roblox Player. Save your preferences with Apply before using the browser. Windows uses the selected installed build or checks LIVE, and avoids writing settings while Player is running.
 
 The switch controls both roblox-player and roblox links for your account. On macOS, approve each system prompt and choose an official Roblox.app. Turn the switch off before moving or removing FiveStrap to restore the previous handlers. If another launcher takes over, enable it again. Roblox Studio links are unchanged.
 
 ## Launcher updates
+
+At startup FiveStrap checks the Roblox LIVE version in the background. The Player row shows the comparison. Use Get Roblox in Settings to update Player. Checking never changes a pinned build. **Check now** checks both products.
 
 Starting with v1.6.1, FiveStrap checks GitHub Releases at startup and every four hours while open. It downloads a newer signed stable release for your platform and installs it when you quit. Keep the app in a writable folder. Open Settings to turn automatic updates off or choose **Check now** to download and install on quit. The Roblox LIVE channel is separate.
 

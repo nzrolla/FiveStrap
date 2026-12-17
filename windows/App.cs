@@ -19,7 +19,7 @@ using System.Runtime.InteropServices;
 using P=System.IO.Path;
 using Path=System.Windows.Shapes.Path;
 [assembly:AssemblyTitle("FiveStrap")]
-[assembly:AssemblyVersion("1.6.3.0")]
+[assembly:AssemblyVersion("1.6.4.0")]
 public class Config {
  public string Choice="Newest"; public int Api; public bool Close,Alt;
  public bool[] Toggles=new bool[9];
@@ -121,21 +121,45 @@ public partial class Five {
  if(choice=="LIVE")return paths.Skip(2).FirstOrDefault(x=>File.Exists(x)&&VersionOf(x)==liveVer&&new DirectoryInfo(P.GetDirectoryName(x)).Name==liveId);
  return File.Exists(choice)?choice:null;
  }
+ static string playerStatus="";
+ static Task<string> liveRequest;
+ static Task<string> LiveRequest(){
+  if(liveRequest==null||liveRequest.IsCompleted)liveRequest=Task.Run((Func<string>)LiveData);
+  return liveRequest;
+ }
+ static string PlayerStatus(string installed,string latest){
+  Version localVersion,release;
+  if(!Version.TryParse(latest,out release))return "LIVE check unavailable";
+  if(!Version.TryParse(installed,out localVersion))return "LIVE "+latest+" available";
+  return localVersion==release?"Up to date on LIVE":localVersion<release?"Update available  ·  LIVE "+latest:"Newer than LIVE "+latest;
+ }
+ static async void CheckPlayer(){
+  playerStatus="Checking Roblox LIVE…";Info();
+  try{
+   var data=await LiveRequest();
+   var result=json.Deserialize<Dictionary<string,string>>(data);
+   var version=result["version"];var id=result["clientVersionUpload"];
+   if(string.IsNullOrEmpty(id)||string.IsNullOrEmpty(version))throw new InvalidDataException();
+   liveVer=version;liveId=id;playerStatus=null;
+  }catch{playerStatus="LIVE check unavailable";}
+  Info();
+ }
  static void Info(){
  string f=Target();bool live=choice=="LIVE";
  C<TextBlock>("Build").Text=(live?"LIVE   /   ":"")+(f!=null?VersionOf(f):live?(liveId==""?"Check required":liveVer):"Player missing");
  string msg=f??(live&&liveId==""?"Check LIVE to match the official release to an installed build.":"Install Roblox or browse to RobloxPlayerBeta.exe.");
- C<TextBlock>("Location").Text=f==null?msg:new DirectoryInfo(P.GetDirectoryName(f)).Name;C<TextBlock>("Location").ToolTip=msg;C<TextBlock>("Details").Text=msg;
+ string status=playerStatus??PlayerStatus(f==null?null:VersionOf(f),liveVer);
+ C<TextBlock>("Location").Text=string.IsNullOrEmpty(status)?(f==null?msg:new DirectoryInfo(P.GetDirectoryName(f)).Name):status;C<TextBlock>("Location").ToolTip=msg;C<TextBlock>("Details").Text=msg;
  }
  static string LiveData(){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;var r=WebRequest.Create("https://clientsettings.roblox.com/v2/client-version/WindowsPlayer/channel/LIVE");r.Timeout=9000;using(var resp=r.GetResponse())using(var sr=new StreamReader(resp.GetResponseStream()))return sr.ReadToEnd();}
  static async void Check(Action next){
  win.IsEnabled=false;Tell("Checking the Roblox LIVE channel…");
  try{
- var data=await Task.Run((Func<string>)LiveData);
+ var data=await LiveRequest();
  var result=json.Deserialize<Dictionary<string,string>>(data);
  liveId=result["clientVersionUpload"];liveVer=result["version"];
- Scan("LIVE");Tell("LIVE   /   "+liveVer+(Target()==null?" is missing. Update via Get Roblox.":" is installed."));
- }catch(Exception e){liveId=liveVer="";Info();Tell("LIVE check failed. Choose an installed build or retry. "+e.Message);return;}
+ playerStatus=null;Scan("LIVE");Tell("LIVE   /   "+liveVer+(Target()==null?" is missing. Update via Get Roblox.":" is installed."));
+ }catch(Exception e){liveId=liveVer="";playerStatus="LIVE check unavailable";Info();Tell("LIVE check failed. Choose an installed build or retry. "+e.Message);return;}
  finally{win.IsEnabled=true;}
  if(next!=null)Safe(next);
  }
@@ -236,13 +260,12 @@ public partial class Five {
  finally{Marshal.DestroyStructure(ptr,typeof(FileInfoTrust));Marshal.FreeHGlobal(ptr);}
  using(var cert=new X509Certificate2(X509Certificate.CreateFromSignedFile(f)))if(cert.GetNameInfo(X509NameType.SimpleName,false)!="Roblox Corporation")throw new Exception("Select a Player signed by Roblox Corporation.");
  }
- static void Run(bool launch,string link=null,bool secondary=false){
+ static void Run(bool launch){
  Action a=delegate{
  string f=Target();if(f==null){Page(2);throw new Exception("Selected build missing. Use Get Roblox to install or update, then refresh.");}
  Verify(f);
- if(link==null){Idle();ApplyTo(f);}
- else if(File.Exists(xml)&&File.Exists(state)&&Process.GetProcessesByName("RobloxPlayerBeta").Length==0)ApplyTo(f);
- if(launch){Process.Start(new ProcessStartInfo(f,link==null?"":GameArgument(link)){WorkingDirectory=P.GetDirectoryName(f),UseShellExecute=false});Tell("Started Roblox "+VersionOf(f)+".");if(secondary)win.Close();else if(cfg.Close){if(HasOverlay)win.WindowState=WindowState.Minimized;else win.Close();}}
+ Idle();ApplyTo(f);
+ if(launch){Process.Start(new ProcessStartInfo(f){WorkingDirectory=P.GetDirectoryName(f),UseShellExecute=false});Tell("Started Roblox "+VersionOf(f)+".");if(cfg.Close){if(HasOverlay)win.WindowState=WindowState.Minimized;else win.Close();}}
  };
  if(choice=="LIVE")Check(a);else a();
  }
@@ -333,13 +356,11 @@ public partial class Five {
   browserRelay=browser&&!first;
   var app=new Application();Init();
   if(browser){
-   EventHandler start=null;
-   start=delegate{
-    win.ContentRendered-=start;
+   win.WindowState=WindowState.Minimized;win.ShowInTaskbar=false;
+   win.Loaded+=delegate{
     string link=args[1];args[1]=null;
-    Safe(()=>Run(true,link,!first));
+    OpenBrowserGame(link);
    };
-   win.ContentRendered+=start;
   }
   app.Run(win);
  }

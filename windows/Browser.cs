@@ -1,5 +1,11 @@
 using System;
 using System.Linq;
+using System.Windows;
+using System.Windows.Markup;
+using System.Threading.Tasks;
+using System.Diagnostics;
+using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -74,8 +80,49 @@ public partial class Five {
    finally{box.IsChecked=active();}
   });};
  }
+static Window CreateLaunch(){
+  var w=(Window)XamlReader.Load(Res("Launch.xaml"));
+  ((Image)w.FindName("Mark")).Source=C<Image>("Logo").Source;
+  return w;
+ }
+ static async void OpenBrowserGame(string link){
+  Window splash=null;
+  try{
+   splash=CreateLaunch();splash.Show();
+   var stage=(TextBlock)splash.FindName("Stage");
+   if(choice=="LIVE"){
+    stage.Text="Checking the LIVE channel…";
+    var data=await LiveRequest();
+    var result=json.Deserialize<Dictionary<string,string>>(data);
+    liveId=result["clientVersionUpload"];liveVer=result["version"];Scan("LIVE");
+   }
+   string file=Target();
+   if(file==null)throw new Exception("Select an installed Roblox Player in Settings.");
+   stage.Text="Checking Roblox Player…";
+   await Task.Run(()=>Verify(file));
+   if(File.Exists(xml)&&File.Exists(state)&&Process.GetProcessesByName("RobloxPlayerBeta").Length==0)ApplyTo(file);
+   stage.Text="Opening your game…";
+   using(var player=Process.Start(new ProcessStartInfo(file,GameArgument(link)){
+    WorkingDirectory=System.IO.Path.GetDirectoryName(file),UseShellExecute=false})){
+    for(int i=0;i<80&&splash.IsVisible;i++){
+     await Task.Delay(200);player.Refresh();
+     if(player.HasExited||player.MainWindowHandle!=IntPtr.Zero)break;
+    }
+   }
+   splash.Close();splash=null;
+   if(browserRelay||(cfg.Close&&!HasOverlay)){win.Close();return;}
+   win.ShowInTaskbar=true;
+   Tell("Sent browser game to Roblox.");
+  }catch(Exception e){
+   if(splash!=null)splash.Close();
+   win.ShowInTaskbar=true;win.WindowState=WindowState.Normal;Page(2);
+   Tell("Browser launch failed. "+e.Message);
+  }
+ }
 #if TEST
  static void TestBrowser(){
+  var preview=CreateLaunch();if(preview.FindName("Stage")==null)throw new Exception("Missing launch stage");
+  preview.Close();
   string link="roblox-player:1+launchmode:play+placelauncherurl:https%3A%2F%2Fwww.roblox.com%2Ftest%3Fa%3D1%26b%3D2";
   if(GameArgument(link)!="\""+link+"\""||!GameLink("roblox://experiences/start?placeId=123")||
      GameLink("roblox-studio:1")||GameLink("roblox:bad\" -x")||GameLink("roblox:bad\\")||GameLink("https://example.com"))throw new Exception("Browser validation failed");

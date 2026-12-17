@@ -7,17 +7,23 @@ static BOOL gameLink(NSURL *url){
 }
 static NSURL *queuedGame;
 static void launchGame(NSURL *url,NSDictionary *profile){
+ launchLabel.stringValue=@"Checking Roblox Player…";
  if(!cleanupFlags()||!signedPlayer()){
-  say(@"Select an official signed Roblox.app in Settings, then press Play again.");return;
+  launchFailure(@"Select an official signed Roblox.app in Settings, then press Play again.");return;
  }
- if(!prepareFlags(profile))return;
+ if(!prepareFlags(profile)){finishLaunch();return;}
+ launchLabel.stringValue=@"Opening your game…";
  NSWorkspaceOpenConfiguration *cfg=[NSWorkspaceOpenConfiguration configuration];
  [[NSWorkspace sharedWorkspace]openURLs:@[url] withApplicationAtURL:[NSURL fileURLWithPath:player] configuration:cfg completionHandler:^(NSRunningApplication *runningApp,NSError *error){
-  dispatch_async(dispatch_get_main_queue(),^{if(error)cleanupFlags();say(error?@"Could not open this game. Check your selected Roblox app.":@"Opening browser gameâ€¦");});
+  dispatch_async(dispatch_get_main_queue(),^{
+   if(error){cleanupFlags();launchFailure(@"Could not open this game. Check your selected Roblox app.");}
+   else{say(@"Opening browser game…");waitForPlayer();}
+  });
  }];
 }
 static void openGame(NSURL *url){
  if(!gameLink(url)||smokeMode)return;
+ showLaunch();
  if(!homeLoaded){queuedGame=url;return;}
  NSDictionary *profile=decode(readFile(settings));
  if(![profile isKindOfClass:NSDictionary.class])profile=@{};
@@ -29,11 +35,11 @@ static void openGame(NSURL *url){
  // Keep the game URL native. Only send the preferences and target to the shared XML editor.
  [mainView callAsyncJavaScript:@"return FS.field(text,'FramerateCap',target)" arguments:@{@"text":before,@"target":cap} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id result,NSError *error){
   if(error||![result isKindOfClass:NSString.class]||!validXML(result)){
-   say(@"Cannot read the frame limit. Refresh Player settings and retry.");return;
+   launchFailure(@"Cannot read the frame limit. Refresh Player settings and retry.");return;
   }
   if(![before isEqual:result]&&!playerRunning()){
    if(![before isEqual:readFile(xml)]||!put(at(root,@"before-browser.xml"),before)||!put(xml,result)||![readFile(xml)isEqual:result]){
-    say(@"Could not save the frame limit. Check Player settings and retry.");return;
+    launchFailure(@"Could not save the frame limit. Check Player settings and retry.");return;
    }
   }
   launchGame(url,profile);
