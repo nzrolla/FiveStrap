@@ -170,7 +170,7 @@ public partial class Five{
  if(prefs.Counter)StartFrames();else{EndFrames();Tell("FPS counter disabled.");}
  SaveOverlay();C<CheckBox>("CloseAfter").Content=HasOverlay?"Minimise FiveStrap after launch":"Close FiveStrap after launch";
  }catch(Exception ex){FramesFailed("Counter off. "+ex.Message);}};
- win.Loaded+=delegate{if(prefs.Counter)try{StartFrames();}catch(Exception e){FramesFailed("Counter off. "+e.Message);}};
+ win.Loaded+=delegate{if(prefs.Counter&&!browserRelay)try{StartFrames();}catch(Exception e){FramesFailed("Counter off. "+e.Message);}};
  win.Closed+=delegate{EndFrames();counter.Close();};
  }
  [DllImport("user32.dll")]static extern bool GetClientRect(IntPtr h,out Bounds r);

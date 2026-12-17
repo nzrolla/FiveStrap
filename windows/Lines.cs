@@ -49,11 +49,15 @@ public partial class Five {
  pane.BeginAnimation(UIElement.OpacityProperty,null);
  if(!enter&&index!=activePage){pane.Visibility=Visibility.Collapsed;return;}
  int dir=selected>activePage?1:-1;
- var move=new TranslateTransform();pane.RenderTransform=move;
+ var move=new TranslateTransform();var zoom=new ScaleTransform();
+ var transforms=new TransformGroup();transforms.Children.Add(zoom);transforms.Children.Add(move);
+ pane.RenderTransformOrigin=new Point(.5,.5);pane.RenderTransform=transforms;
+ zoom.BeginAnimation(ScaleTransform.ScaleXProperty,Move(enter?.975:1,enter?1:.985,enter?340:120));
+ zoom.BeginAnimation(ScaleTransform.ScaleYProperty,Move(enter?.975:1,enter?1:.985,enter?340:120));
  pane.Visibility=Visibility.Visible;
  var fade=Move(enter?0:1,enter?1:0,enter?240:105);
- if(!enter)fade.Completed+=delegate{if(pane.RenderTransform==move&&activePage!=index)pane.Visibility=Visibility.Collapsed;};
- move.BeginAnimation(TranslateTransform.XProperty,Move(enter?dir*32:0,enter?0:-dir*19,enter?310:120));
+ if(!enter)fade.Completed+=delegate{if(pane.RenderTransform==transforms&&activePage!=index)pane.Visibility=Visibility.Collapsed;};
+ move.BeginAnimation(TranslateTransform.XProperty,Move(enter?dir*46:0,enter?0:-dir*19,enter?310:120));
  pane.BeginAnimation(UIElement.OpacityProperty,fade);
  }
  static void RollLine(string old){

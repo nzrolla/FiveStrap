@@ -57,7 +57,7 @@ public partial class Five {
  keyTimer.Tick+=delegate{UpdateKeys(HasOverlay&&GameFocused()?EnabledMask:0);};
  win.SourceInitialized+=delegate{
  keyWindow=new WindowInteropHelper(win).Handle;
- HwndSource.FromHwnd(keyWindow).AddHook(KeyHook);keyTimer.Start();
+ HwndSource.FromHwnd(keyWindow).AddHook(KeyHook);if(!browserRelay)keyTimer.Start();
  };
  win.Closing+=delegate{keyTimer.Stop();UpdateKeys(0);};
  C<Button>("ShowOverlays").IsEnabled=false;

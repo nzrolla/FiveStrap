@@ -75,7 +75,7 @@ public partial class Five {
  }
  static void EnableOverlay(){
  C<CheckBox>("CloseAfter").Content=HasOverlay?"Minimise FiveStrap after launch":"Close FiveStrap after launch";
- if(prefs.Enabled){timer.Start();RefreshOverlay();}else{timer.Stop();clock.Stop();if(bar.IsVisible)bar.Hide();allowed=false;ChooseView();ResetTime();manager=null;}
+ if(prefs.Enabled&&!browserRelay){timer.Start();RefreshOverlay();}else{timer.Stop();clock.Stop();if(bar.IsVisible)bar.Hide();allowed=false;ChooseView();ResetTime();manager=null;}
  }
  static bool Position(){
  IntPtr h=GetForegroundWindow();int pid;GetWindowThreadProcessId(h,out pid);

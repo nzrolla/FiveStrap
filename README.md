@@ -41,6 +41,12 @@ See [the changelog](CHANGELOG.md) for update descriptions.
 
 
 
+## Play from your browser
+
+In Settings, turn on **Open browser games with FiveStrap**. Keep the launcher in its current folder. Click Play on roblox.com and accept the browser prompt. FiveStrap forwards the game link directly to the selected Roblox Player. Save your preferences with Apply before using the browser. Windows uses the selected installed build or checks LIVE, and avoids writing settings while Player is running.
+
+The switch controls both roblox-player and roblox links for your account. On macOS, approve each system prompt and choose an official Roblox.app. Turn the switch off before moving or removing FiveStrap to restore the previous handlers. If another launcher takes over, enable it again. Roblox Studio links are unchanged.
+
 ## Launcher updates
 
 Starting with v1.6.1, FiveStrap checks GitHub Releases at startup and every four hours while open. It downloads a newer signed stable release for your platform and installs it when you quit. Keep the app in a writable folder. Open Settings to turn automatic updates off or choose **Check now** to download and install on quit. The Roblox LIVE channel is separate.

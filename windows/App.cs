@@ -19,7 +19,7 @@ using System.Runtime.InteropServices;
 using P=System.IO.Path;
 using Path=System.Windows.Shapes.Path;
 [assembly:AssemblyTitle("FiveStrap")]
-[assembly:AssemblyVersion("1.6.1.0")]
+[assembly:AssemblyVersion("1.6.2.0")]
 public class Config {
  public string Choice="Newest"; public int Api; public bool Close,Alt;
  public bool[] Toggles=new bool[9];
@@ -46,7 +46,9 @@ public partial class Five {
  static void Tell(string msg){C<TextBlock>("Status").Text=msg;C<TextBlock>("Status").ToolTip=msg;}
  static void Safe(Action a){try{a();}catch(Exception ex){Tell(ex.Message);MessageBox.Show(win,ex.Message,"FiveStrap",MessageBoxButton.OK,MessageBoxImage.Warning);}}
  static void Click(string name,Action a){C<Button>(name).Click+=delegate{Safe(a);};}
- static void Paint(Button b,bool active){b.BorderBrush=Ink(active?"#FF762B":"#42464D");b.Background=new LinearGradientBrush((Color)ColorConverter.ConvertFromString(active?"#55301A":"#303238"),(Color)ColorConverter.ConvertFromString(active?"#261C13":"#191B1E"),90);b.Foreground=Ink(active?"#FF944E":"#E9EAEE");}
+ static void Paint(Button b,bool active){
+ b.BorderBrush=Brushes.Transparent;b.Background=active?Ink("#FF793B"):Ink("#1B1D22");b.Foreground=Ink(active?"#1C100B":"#CDD1D9");
+ }
  static void Page(int i){
  string[] pages={"Dashboard","Options","Settings"},nav={"Home","Tune","Prefs"};
  for(int k=0;k<3;k++){
@@ -60,7 +62,7 @@ public partial class Five {
  }
  static Stream Res(string name){return Assembly.GetExecutingAssembly().GetManifestResourceStream(name);}
  static void Buttons(string panel,string[] labels,Action<int> action){
- for(int i=0;i<labels.Length;i++){int j=i;var b=new Button{Content=labels[i],Padding=new Thickness(4,8,4,8),FontFamily=new FontFamily("Segoe UI"),FontWeight=FontWeights.Bold,FontSize=15,Margin=new Thickness(3,0,3,0)};b.Click+=delegate{action(j);};C<Panel>(panel).Children.Add(b);}
+ for(int i=0;i<labels.Length;i++){int j=i;var b=new Button{Content=labels[i],Padding=new Thickness(4,8,4,8),FontFamily=new FontFamily("Segoe UI"),FontWeight=FontWeights.SemiBold,FontSize=14,Margin=new Thickness(3,0,3,0)};b.Click+=delegate{action(j);};C<Panel>(panel).Children.Add(b);}
  }
  static void Sync(){
  var scale=C<Canvas>("Scale");scale.Children.Clear();
@@ -68,15 +70,13 @@ public partial class Five {
  var hot=Ink("#FF772D");var dim=Ink("#555C65");
  for(int j=0;j<=100;j++){
  double x=6+j*8.6;
- scale.Children.Add(new Line{X1=x,X2=x,Y1=j%10==0?7:j%5==0?13:18,Y2=29,StrokeThickness=j%5==0?2:1.4,Stroke=j*10<=val?hot:dim});
  if(j%10==0){var t=new TextBlock{Text=(j==0?1:j*10).ToString(),Style=(Style)win.Resources["label"]};Canvas.SetLeft(t,j==0?0:j==100?842:x-10);Canvas.SetTop(t,36);scale.Children.Add(t);}
  }
  double pos=6+Math.Max(0,Math.Min(val,1000))*.86;
- scale.Children.Add(new Line{X1=6,X2=866,Y1=29,Y2=29,StrokeThickness=1,Stroke=dim});
- scale.Children.Add(new Line{X1=6,X2=pos,Y1=29,Y2=29,StrokeThickness=2,Stroke=hot});
- var thumb=new Border{Width=13,Height=30,CornerRadius=new CornerRadius(5),BorderThickness=new Thickness(1),BorderBrush=Ink("#EFF0F3"),Background=new LinearGradientBrush(Color.FromRgb(222,224,226),Color.FromRgb(123,128,134),90)};
- thumb.Child=new Path{Data=Geometry.Parse("M3,10 V19 M6,10 V19 M9,10 V19"),Stroke=Ink("#666970"),StrokeThickness=1};
- Canvas.SetLeft(thumb,pos-6.5);Canvas.SetTop(thumb,3);scale.Children.Add(thumb); int count=boxes.Skip(1).Count(b=>b.IsChecked==true);
+ scale.Children.Add(new Line{X1=6,X2=866,Y1=20,Y2=20,StrokeThickness=5,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,Stroke=dim});
+ scale.Children.Add(new Line{X1=6,X2=pos,Y1=20,Y2=20,StrokeThickness=5,StrokeStartLineCap=PenLineCap.Round,Stroke=hot});
+ var thumb=new Border{Width=20,Height=20,CornerRadius=new CornerRadius(10),BorderThickness=new Thickness(4),BorderBrush=hot,Background=Brushes.White};
+ Canvas.SetLeft(thumb,pos-10);Canvas.SetTop(thumb,10);scale.Children.Add(thumb); int count=boxes.Skip(1).Count(b=>b.IsChecked==true);
  C<Button>("CustomFlags").Content=custom.Count==0?"Custom FastFlags":"Custom FastFlags ("+custom.Count+")";
  C<TextBlock>("Profile").Text=custom.Count>0?"Custom graphics":count==8?"Lowest graphics":count==0&&api==0&&boxes[0].IsChecked!=true?"Standard graphics":"Custom graphics";
  var actual=Flags();var selected=render.Skip(1).FirstOrDefault(r=>actual.ContainsKey(rendererPrefix+r)&&(bool)actual[rendererPrefix+r]);C<TextBlock>("Summary").Text=actual.Count+" flags selected     /     Renderer  "+(selected??"Auto");
@@ -236,14 +236,17 @@ public partial class Five {
  finally{Marshal.DestroyStructure(ptr,typeof(FileInfoTrust));Marshal.FreeHGlobal(ptr);}
  using(var cert=new X509Certificate2(X509Certificate.CreateFromSignedFile(f)))if(cert.GetNameInfo(X509NameType.SimpleName,false)!="Roblox Corporation")throw new Exception("Select a Player signed by Roblox Corporation.");
  }
- static void Run(bool launch){
+ static void Run(bool launch,string link=null,bool secondary=false){
  Action a=delegate{
  string f=Target();if(f==null){Page(2);throw new Exception("Selected build missing. Use Get Roblox to install or update, then refresh.");}
- Verify(f);Idle();ApplyTo(f);
- if(launch){Process.Start(new ProcessStartInfo(f){WorkingDirectory=P.GetDirectoryName(f),UseShellExecute=false});Tell("Started Roblox "+VersionOf(f)+".");if(cfg.Close){if(HasOverlay)win.WindowState=WindowState.Minimized;else win.Close();}}
+ Verify(f);
+ if(link==null){Idle();ApplyTo(f);}
+ else if(File.Exists(xml)&&File.Exists(state)&&Process.GetProcessesByName("RobloxPlayerBeta").Length==0)ApplyTo(f);
+ if(launch){Process.Start(new ProcessStartInfo(f,link==null?"":GameArgument(link)){WorkingDirectory=P.GetDirectoryName(f),UseShellExecute=false});Tell("Started Roblox "+VersionOf(f)+".");if(secondary)win.Close();else if(cfg.Close){if(HasOverlay)win.WindowState=WindowState.Minimized;else win.Close();}}
  };
  if(choice=="LIVE")Check(a);else a();
  }
+ static bool browserRelay;
  static void Init(){
  win=(Window)XamlReader.Load(Res("Main.xaml"));win.Icon=BitmapFrame.Create(Res("FiveStrap.ico"));
  win.MaxHeight=SystemParameters.WorkArea.Height;win.MaxWidth=SystemParameters.WorkArea.Width;
@@ -254,7 +257,6 @@ public partial class Five {
  Click("Min",()=>win.WindowState=WindowState.Minimized);Click("Max",maximise);Click("Quit",()=>win.Close());
  win.StateChanged+=delegate{C<Button>("Max").Content=win.WindowState==WindowState.Maximized?"\uE923":"\uE922";};
  C<Grid>("TitleBar").MouseLeftButtonDown+=(s,e)=>{if(e.ClickCount==2)maximise();else if(e.LeftButton==System.Windows.Input.MouseButtonState.Pressed)win.DragMove();};
- var keycap=Texture("Key.png",530);foreach(var key in new[]{"SelectBuild","Lowest","CustomFlags","Apply","Scan","ResetMeter","ListFlags"}){var b=C<Button>(key);b.Background=keycap;b.BorderBrush=Brushes.Transparent;}
  var fan=BitmapFrame.Create(Res("Rotor.png"),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
  foreach(string name in new[]{"Hero","GraphicsArt","SettingsArt"})C<System.Windows.Controls.Image>(name).Source=fan;
  C<System.Windows.Controls.Image>("Logo").Source=new IconBitmapDecoder(Res("FiveStrap.ico"),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames.OrderByDescending(z=>z.PixelWidth).First();
@@ -275,7 +277,7 @@ public partial class Five {
  Click("Allow",()=>Process.Start("https://devforum.roblox.com/t/3966569"));
  Click("Install",()=>Process.Start("https://www.roblox.com/download"));
  Click("Apply",()=>Run(false));Click("Launch",()=>Run(true));Click("Undo",Undo);
- Load();SetupOverlay();SetupVisibility();SetupUpdates();Page(0);Tell(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes.");
+ Load();SetupBrowser();SetupOverlay();SetupVisibility();SetupUpdates();Page(0);Tell(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes.");
  }
 #if TEST
  static void Test(){
@@ -285,7 +287,7 @@ public partial class Five {
  win.Measure(new Size(960,716));win.Arrange(new Rect(0,0,960,716));win.UpdateLayout();
  for(int i=0;i<3;i++){Page(i);var view=(FrameworkElement)win.Content;view.Measure(new Size(940,670));view.Arrange(new Rect(0,0,940,670));view.UpdateLayout();var b=new RenderTargetBitmap(940,670,96,96,PixelFormats.Pbgra32);b.Render(view);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(b));using(var s=File.Create("preview"+i+".png"))enc.Save(s);}
  Preset(2);api=2;C<CheckBox>("Alt").IsChecked=true;if(Flags().Count!=17)throw new Exception("Flag coverage");C<CheckBox>("Alt").IsChecked=false;
- TestOverlay();MeterTest();TestVisibility();TestUpdates();var exe=P.Combine(root,"RobloxPlayerBeta.exe");File.Copy(Assembly.GetExecutingAssembly().Location,exe);var file=FlagPath(exe);Write(file,Bytes("{\"Other\":1,\"FIntFRMMinGrassDistance\":12}"));
+ TestOverlay();MeterTest();TestVisibility();TestUpdates();TestBrowser();var exe=P.Combine(root,"RobloxPlayerBeta.exe");File.Copy(Assembly.GetExecutingAssembly().Location,exe);var file=FlagPath(exe);Write(file,Bytes("{\"Other\":1,\"FIntFRMMinGrassDistance\":12}"));
  Preset(2);fps.Text="321";ApplyTo(exe);
  if(Flags().Count!=13||Node(ReadXml(),"FramerateCap").InnerText!="321"||Node(ReadXml(),"SavedQualityLevel").InnerText!="1"||!File.ReadAllText(file).Contains("Other"))throw new Exception("Apply failed");
  Load();if(api!=0||fps.Text!="321"||Flags().Count!=13)throw new Exception("Profile load failed"); const string pin="DFIntDebugFRMQualityLevelOverride";
@@ -323,7 +325,25 @@ public partial class Five {
  if(args.Length==1 && args[0]=="--verify-update"){VerifyPublished();return;}
  Test();
 #else
- try{var app=new Application();Init();app.Run(win);}catch(Exception e){MessageBox.Show(e.Message,"FiveStrap");}
+ try{
+ bool browser=args.Length>0&&args[0]=="--browser";
+ if(browser&&(args.Length!=2||!GameLink(args[1])))throw new ArgumentException("Invalid Roblox launch link.");
+ bool first;
+ using(var presence=new System.Threading.Mutex(false,@"Local\FiveStrap.Launcher",out first)){
+  browserRelay=browser&&!first;
+  var app=new Application();Init();
+  if(browser){
+   EventHandler start=null;
+   start=delegate{
+    win.ContentRendered-=start;
+    string link=args[1];args[1]=null;
+    Safe(()=>Run(true,link,!first));
+   };
+   win.ContentRendered+=start;
+  }
+  app.Run(win);
+ }
+ }catch(Exception e){MessageBox.Show(e.Message,"FiveStrap");}
 #endif
  }
 }

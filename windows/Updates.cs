@@ -111,7 +111,7 @@ public partial class Five {
   });};
   Click("CheckNow",()=>CheckUpdates(true));
 #if !TEST
-  win.Loaded+=delegate{CheckUpdates(false);};
+  win.Loaded+=delegate{if(!browserRelay)CheckUpdates(false);};
   updateClock.Interval=TimeSpan.FromHours(4);updateClock.Tick+=delegate{CheckUpdates(false);};updateClock.Start();
   win.Closed+=delegate{
    updateClock.Stop();if(staged==null)return;

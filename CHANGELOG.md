@@ -1,5 +1,10 @@
 # Updates
 
+## 2026-12-17 · FiveStrap v1.6.2
+
+- Open Roblox Play links with FiveStrap on Windows and macOS. Settings can restore previous handlers.
+- Refreshed buttons, preset selectors, navigation and the FPS slider. Added hover lifts, press feedback and directional tab transitions.
+
 ## 2026-12-17 · FiveStrap v1.6.1
 
 - Added automatic launcher updates for Windows and macOS with Settings controls, release signature checks and installation on quit. Older releases need a one-time manual upgrade.

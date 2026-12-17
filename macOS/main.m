@@ -88,9 +88,13 @@ static void spotify(NSString *action){
  NSMutableArray *values=[NSMutableArray array];for(int i=1;i<=7;i++)[values addObject:[[result descriptorAtIndex:i]stringValue]?:@""];
  deliverWebMessage(mini,@{@"song":values});
 }
+#import "Browser.h"
 @interface Host:NSObject<NSApplicationDelegate,WKScriptMessageHandler>
 @end
 @implementation Host
+-(void)application:(NSApplication*)sender openURLs:(NSArray<NSURL *>*)urls{
+ for(NSURL *url in urls)if(gameLink(url)){openGame(url);break;}
+}
 -(WKWebView*)page:(NSString*)file width:(int)w height:(int)h{
  WKWebViewConfiguration *cfg=[WKWebViewConfiguration new];
  [[cfg userContentController]addScriptMessageHandler:self name:@"five"];
@@ -119,7 +123,8 @@ static void spotify(NSString *action){
  if([op isEqualToString:@"loaded"]){homeLoaded=YES;checkReady();}
  return;
  }
- if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
+ if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;browserStatus();reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
+ if([op isEqualToString:@"browser"])bindBrowser([m[@"on"]boolValue],0);
  if([op isEqualToString:@"checkUpdate"])checkApp(YES);
  if([op isEqualToString:@"autoUpdate"]){
  BOOL on=[m[@"on"]boolValue];[[NSUserDefaults standardUserDefaults]setBool:!on forKey:offKey];
@@ -179,7 +184,10 @@ int main(){
  mainView=[host page:@"home.html" width:940 height:680];[window setContentView:mainView];
  [NSTimer scheduledTimerWithTimeInterval:1 target:host selector:@selector(tick:) userInfo:nil repeats:YES];
  if(smokeMode){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,25*NSEC_PER_SEC),dispatch_get_main_queue(),^{NSLog(@"UI startup timed out");exit(1);});}
- if(smokeMode)updateTest();else [NSTimer scheduledTimerWithTimeInterval:14400 repeats:YES block:^(NSTimer *timer){checkApp(NO);}];
+ if(smokeMode){
+ if(!gameLink([NSURL URLWithString:@"roblox-player:1+launchmode:play"])||!gameLink([NSURL URLWithString:@"roblox://experiences/start?placeId=123"])||gameLink([NSURL URLWithString:@"https://example.com"]))exit(35);
+ updateTest();
+ }else [NSTimer scheduledTimerWithTimeInterval:14400 repeats:YES block:^(NSTimer *timer){checkApp(NO);}];
  [window makeKeyAndOrderFront:nil];[app activateIgnoringOtherApps:YES];[app run];
  }return 0;
 }

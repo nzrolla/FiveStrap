@@ -2,7 +2,12 @@
 const $=id=>document.getElementById(id),post=(op,fields={})=>window.webkit.messageHandlers.five.postMessage({op,...fields});
 let old={},custom={},picking=false;
 const tell=s=>$('state').textContent=s;
+let currentTab=0;
 function tab(i){
+ if(currentTab===i)return;
+ document.querySelector('main').style.setProperty('--slide',i>currentTab?'46px':'-46px');
+ document.querySelector('nav').style.setProperty('--tab',String(i));
+ currentTab=i;
  document.querySelectorAll('section').forEach((s,k)=>s.hidden=i!==k);
  document.querySelectorAll('nav button').forEach((s,k)=>s.classList.toggle('on',i===k));
  document.querySelector('main').scrollTop=0;
@@ -49,7 +54,9 @@ $('cancel').onclick=()=> $('modal').hidden=true;
 document.onkeydown=e=>{if(e.key==='Escape')$('modal').hidden=true};
 $('autoUpdate').onchange=()=>post('autoUpdate',{on:$('autoUpdate').checked});
 $('checkUpdate').onclick=()=>post('checkUpdate');
+$('browser').onchange=()=>post('browser',{on:$('browser').checked});
 function receive(msg){
+ if(typeof msg.browser==='boolean'){$('browser').checked=msg.browser;return}
  if(msg.updates){$('autoUpdate').checked=msg.auto;$('updateState').textContent=msg.updates;return}
  if(msg.status)tell(msg.status);
  if(!msg.load)return;
