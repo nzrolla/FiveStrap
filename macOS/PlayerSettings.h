@@ -8,9 +8,21 @@ static BOOL validXML(NSString *text){
  NSXMLDocument *doc=[[NSXMLDocument alloc]initWithXMLString:text options:NSXMLNodeLoadExternalEntitiesNever error:NULL];
  return [doc.rootElement.name isEqual:@"roblox"];
 }
-static BOOL signedPlayer(void){
- NSString *req=@"anchor apple generic and certificate leaf[subject.O] = \"Roblox Corporation\" and (identifier \"com.roblox.RobloxPlayer\" or identifier \"com.roblox.Roblox\")";
- return valid(player)&&runTool(@"/usr/bin/codesign",@[@"--verify",@"-R",req,player]);
+// Verify the signed Player bundle, including its Apple-issued developer team.
+static NSString *playerSignatureError(NSString *path){
+ if(!valid(path))return @"Choose the installed Roblox.app in Settings. The Player executable is missing.";
+ SecRequirementRef requirement=NULL;
+ CFStringRef rule=CFSTR("anchor apple generic and certificate leaf[subject.OU] = \"2CFABCH843\" and (identifier \"com.roblox.RobloxPlayer\" or identifier \"com.roblox.Roblox\")");
+ OSStatus status=SecRequirementCreateWithString(rule,kSecCSDefaultFlags,&requirement);
+ if(status!=errSecSuccess)return [NSString stringWithFormat:@"FiveStrap could not initialize Player verification (%d).",(int)status];
+ SecStaticCodeRef code=NULL;
+ status=SecStaticCodeCreateWithPath((__bridge CFURLRef)[NSURL fileURLWithPath:path],kSecCSDefaultFlags,&code);
+ if(status==errSecSuccess)status=SecStaticCodeCheckValidity(code,kSecCSCheckAllArchitectures,requirement);
+ if(code)CFRelease(code);
+ CFRelease(requirement);
+ if(status==errSecSuccess)return nil;
+ NSString *detail=CFBridgingRelease(SecCopyErrorMessageString(status,NULL));
+ return [NSString stringWithFormat:@"Roblox signature check failed (%d). %@ Select an unmodified official Player in Settings.",(int)status,detail?:@""];
 }
 static NSString *receipt(void){return at(root,@"temporary-flags.json");}
 static NSString *clientDir(NSString *appPath){return at(appPath,@"Contents/MacOS/ClientSettings");}
@@ -31,6 +43,10 @@ static BOOL cleanupFlags(void){
  }
  if([record[@"created"]boolValue])rmdir(dir.fileSystemRepresentation);
  return put(receipt(),nil);
+}
+static NSString *checkPlayerLaunch(void){
+ if(!playerRunning()&&!cleanupFlags())return @"Could not clear the previous temporary flags. Check App Management access and any edits to ClientAppSettings.json.";
+ return playerSignatureError(player);
 }
 static BOOL stageFlags(NSString *target,NSDictionary *selected){
  NSString *path=target.stringByResolvingSymlinksInPath;

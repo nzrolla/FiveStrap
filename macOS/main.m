@@ -99,8 +99,9 @@ static void commit(NSDictionary *msg,BOOL undo){
  if(!undo&&[msg[@"launch"]boolValue]){
  if(!valid(player)){say(@"Settings saved. Select a Roblox.app in Settings.");return;}
  NSDictionary *profile=decode(next[@"profile"]);
- if([profile[@"compat"]boolValue]){
-  if(!cleanupFlags()||!signedPlayer()){say(@"Cannot verify Roblox.app for temporary flags. Check ClientSettings and your selected app.");return;}
+ if([profile[@"compat"]boolValue]&&[profile[@"original"]count]){
+  NSString *problem=checkPlayerLaunch();
+  if(problem){say(problem);return;}
   if(!prepareFlags(profile))return;
  }
  monitorLaunch(profile);
@@ -204,7 +205,9 @@ int main(){
  if(getenv("FIVESTRAP_VERIFY_PLAYER")){
   player=[NSString stringWithUTF8String:getenv("FIVESTRAP_VERIFY_PLAYER")];
   if(!valid(player))return 51;
-  if(!signedPlayer())return 52;
+  NSString *problem=playerSignatureError(player);
+  if(problem){NSLog(@"%@",problem);return 52;}
+  if(!playerSignatureError(NSBundle.mainBundle.bundlePath))return 53;
   NSLog(@"Official Player signature accepted.");
   return 0;
  }

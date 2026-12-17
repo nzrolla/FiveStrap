@@ -1,5 +1,11 @@
 # Updates
 
+## 2026-12-17 · FiveStrap v1.6.7
+
+- Fixed an invalid Mac signature requirement that rejected the official Player during browser launches and temporary FastFlag delivery.
+- Verify the signed Roblox team and Player identifier through macOS Security. Report cleanup and signature failures separately. Skip temporary delivery when no flags are selected.
+- Added a Mac build test against the official LIVE package. The test does not start or redistribute Roblox. Windows receives the matching updater version.
+
 ## 2026-12-17 · FiveStrap v1.6.6
 
 - Rebuild the Mac FPS target and selected FastFlags from the saved profile on browser cold starts. Merge fresh Player preferences on direct launches and preserve other values.

@@ -8,9 +8,8 @@ static BOOL gameLink(NSURL *url){
 static NSURL *queuedGame;
 static void launchGame(NSURL *url,NSDictionary *profile){
  launchLabel.stringValue=@"Checking Roblox Player…";
- if((!playerRunning()&&!cleanupFlags())||!signedPlayer()){
-  launchFailure(@"Select an official signed Roblox.app in Settings, then press Play again.");return;
- }
+ NSString *problem=checkPlayerLaunch();
+ if(problem){launchFailure(problem);return;}
  if(!prepareFlags(profile)){finishLaunch();[window makeKeyAndOrderFront:nil];return;}
  if(!playerRunning())monitorLaunch(profile);
  launchLabel.stringValue=@"Opening your game…";
