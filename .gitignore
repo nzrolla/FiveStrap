@@ -1,0 +1,13 @@
+/build/
+*.exe
+*.pdb
+*.ico
+*.zip
+.DS_Store
+windows/test-*/
+windows/preview*.png
+windows/editor.png
+windows/overlay-preview.png
+windows/collapsed.png
+windows/prompt.png
+windows/meter.png

@@ -1,2 +1,42 @@
 # FiveStrap
+
 Roblox Bootstrapper | FiveStrap
+
+A Roblox launcher for Windows and macOS with FPS controls, graphics presets, custom FastFlags and a Spotify overlay. Independent project, unaffiliated with Roblox or Spotify.
+
+## Windows
+
+Build with Windows PowerShell on 64-bit Windows 10 or 11 with .NET Framework 4.8. From the repository root run the following commands.
+
+```powershell
+Set-Location windows
+.\build.ps1
+```
+
+The build writes one reusable `FiveStrap.exe` in the windows directory. Close the running launcher before replacing it. Choose an installed Player, quit Roblox, then select **Apply** or **Launch Roblox**. Open **Graphics → Custom FastFlags** to paste a JSON object. The lowest preset sets level 1 once and keeps the in-game slider adjustable. Some individual effects stay overridden until cleared.
+
+Right-click an overlay to hide it. With Roblox focused, press Ctrl + Shift + F7 for Spotify, F8 for the FPS counter or F9 for both. The Windows counter measures Direct3D frame submissions and may need administrator approval. Spotify controls use Windows media sessions.
+
+## macOS beta
+
+The native app targets macOS 12 or newer on Apple silicon and Intel. Install Roblox Player from [Roblox](https://www.roblox.com/download), open it once and quit with Command + Q. To build locally, install Xcode Command Line Tools and run the following from the repository root.
+
+```sh
+bash macOS/build.sh
+```
+
+Open `build/FiveStrap.app`. The local build is ad-hoc signed. It has no Apple Developer ID or notarization. macOS may block downloaded builds. The **Mac build** workflow also builds a universal app and checks both architectures.
+
+Use **Settings** to select Roblox.app, check LIVE, or enable the Spotify mini player. Command + V pastes JSON into Custom FastFlags. **Apply** saves changes after backing up preferences. **Restore last backup** replaces the most recently saved files, including later edits. Roblox can limit custom frame rates or ignore flags. The Mac launcher writes flags to the user preferences directory and leaves the signed Roblox app untouched.
+
+The Mac beta uses the built-in Roblox statistics display (Fn + Shift + F5). The Windows FPS counter, Windows shortcuts and renderer overrides are unavailable on Mac. Spotify desktop automation needs permission on first use. The minus button hides the mini player. Restore it with **Settings → Show player**. Repeat uses Spotify’s repeat setting. Overlay visibility in full screen can vary.
+
+## Privacy and storage
+
+- Windows stores preferences and backups under `%LOCALAPPDATA%\FiveStrap`. Mac uses `~/Library/Application Support/FiveStrap`, edits `~/Library/Roblox/GlobalBasicSettings_13.xml` and manages `~/Library/Preferences/com.roblox.Roblox/ClientAppSettings.json`.
+- LIVE checks contact Roblox. Optional synced lyrics send track title, artist, album and duration to [LRCLIB](https://lrclib.net/docs) after opt-in. The moving waveform is decorative. No audio is recorded.
+- See [Roblox’s FastFlag allowlist](https://devforum.roblox.com/t/3966569). FiveStrap skips the overall quality lock. Only supported flags can take effect.
+
+See [the changelog](CHANGELOG.md) for update descriptions.
+
+

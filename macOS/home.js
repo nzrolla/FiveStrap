@@ -1,0 +1,87 @@
+'use strict';
+const $=id=>document.getElementById(id),post=(op,fields={})=>window.webkit.messageHandlers.five.postMessage({op,...fields});
+let old={},custom={},picking=false;
+const tell=s=>$('state').textContent=s;
+function tab(i){
+ document.querySelectorAll('section').forEach((s,k)=>s.hidden=i!==k);
+ document.querySelectorAll('nav button').forEach((s,k)=>s.classList.toggle('on',i===k));
+ document.querySelector('main').scrollTop=0;
+}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>tab(i));
+$('choose').onclick=()=>tab(2);
+for(const n of [60,120,144,165,240,360]){
+ const b=document.createElement('button');b.textContent=n;b.onclick=()=>{ $('fps').value=n;sync() };$('caps').append(b)
+}
+const options=FS.groups.map(([name])=>{
+ const label=document.createElement('label'),el=document.createElement('input');el.type='checkbox';el.onchange=sync;label.append(el,name);$('options').append(label);return el
+});
+function values(){return {fps:Number($('fps').value),low:$('low').checked,options:options.flatMap((el,i)=>el.checked?[i]:[]),custom:JSON.stringify(custom),music:$('music').checked,full:$('full').disabled?null:$('full').checked}}
+function active(){return Object.assign({},...values().options.map(i=>FS.groups[i][1]),custom)}
+function sync(){
+ const p=values();$('fps').style.width=(Math.max(1,$('fps').value.length)*.65+.31)+'em';
+ $('scale').value=p.fps;[...$('caps').children].forEach(el=>el.classList.toggle('on',Number(el.textContent)===p.fps));
+ const size=Object.keys(active()).length;
+ $('quality').textContent=Object.keys(custom).length?'Custom graphics':p.options.length===8?'Lowest graphics':size?'Custom graphics':'Standard graphics';
+ $('summary').textContent=size+' flags selected'+(p.low?'   /   Level 1 once':'');
+ $('custom').textContent='Custom FastFlags'+(Object.keys(custom).length?' ('+Object.keys(custom).length+')':'');
+}
+$('fps').oninput=()=>{$('fps').value=$('fps').value.replace(/\D/g,'');sync()};
+$('scale').oninput=()=>{$('fps').value=$('scale').value;sync()};
+$('low').onchange=sync;
+function preset(n){
+ options.forEach((el,i)=>el.checked=n===2||(n===1&&[1,2,3].includes(i)));$('low').checked=n===2;if(!n)custom={};sync();
+ tell(n===2?'Level 1 applies once. Your in-game slider stays adjustable.':'Apply or launch to save your changes.');
+}
+document.querySelectorAll('.lowest').forEach(b=>b.onclick=()=>preset(2));$('balanced').onclick=()=>preset(1);$('clear').onclick=()=>preset(0);
+function validate(){
+ try{const {accepted,skipped}=FS.parse($('json').value);$('report').textContent=Object.keys(accepted).length+' accepted'+(skipped.length?' · Skipped '+skipped.join(', '):'');$('accept').disabled=!!skipped.length&&!Object.keys(accepted).length}
+ catch(e){$('report').textContent=e.message;$('accept').disabled=true}
+}
+function edit(read){
+ $('heading').textContent=read?'Selected flags':'Custom FastFlags';
+ $('description').textContent=read?'These values will be merged with your preferences.':'Paste a JSON object. Custom values win. Unsupported flags and the quality lock are skipped.';
+ $('json').readOnly=read;$('json').value=JSON.stringify(read?active():custom,null,2);$('modal').hidden=false;$('accept').hidden=read;
+ $('json').focus();$('json').select();validate()
+}
+$('json').oninput=validate;$('custom').onclick=()=>edit(false);$('preview').onclick=()=>edit(true);
+$('accept').onclick=()=>{custom=FS.parse($('json').value).accepted;sync();$('modal').hidden=true;tell('Apply or launch to save your flags.')};
+$('cancel').onclick=()=> $('modal').hidden=true;
+document.onkeydown=e=>{if(e.key==='Escape')$('modal').hidden=true};
+function receive(msg){
+ if(msg.status)tell(msg.status);
+ if(!msg.load)return;
+ old=msg.load;
+ try{
+ const profile=FS.obj(old.profile||'{}');
+ custom=FS.parse(JSON.stringify(profile.custom||{})).accepted;
+ $('build').textContent=msg.version||'Select Roblox.app';$('path').textContent=msg.player||'Choose the installed Player in Settings';
+ $('version').textContent=msg.player?msg.version+'   /   '+msg.player:'Roblox Player missing. Choose Roblox.app or get Roblox.';
+ $('go').disabled=!msg.player;$('restore').disabled=!msg.undo;
+ $('music').checked=!!profile.music;post('music',{on:$('music').checked});
+ options.forEach((el,i)=>el.checked=(profile.options||[]).includes(i));$('low').checked=false;
+ $('full').disabled=true;
+ if(old.xml){
+ $('fps').value=FS.field(old.xml,'FramerateCap');
+ try{$('full').checked=FS.field(old.xml,'Fullscreen')==='true';$('full').disabled=false}catch{}
+ }
+ sync();tell(old.xml?'Ready. Quit Roblox before applying changes.':'Launch Roblox once, quit it, then refresh in Settings.');
+ }catch(e){tell(e.message)}
+}
+function save(launch){
+ if(launch&&!old.xml){post('first');return}
+ try{post('save',{data:FS.apply(old,values()),beforeXML:old.xml,beforeFlags:old.flags||'',launch})}catch(e){tell(e.message)}
+}
+$('save').onclick=()=>save(false);$('go').onclick=()=>save(true);
+$('music').onchange=()=>{post('music',{on:$('music').checked});tell('Apply to remember this on the next launch. Spotify may ask for Automation access.')};
+$('show').onclick=()=>{$('music').checked=true;post('music',{on:true});post('show');tell('Switch to Roblox to see the player.')};
+for(const name of ['browse','download','folder','refresh'])$(name).onclick=()=>post(name==='refresh'?'load':name);
+$('restore').onclick=()=>{
+ if(!picking){picking=true;$('restore').textContent='Confirm restore';tell('Restore the last backup? Later changes will be lost.');setTimeout(()=>{picking=false;$('restore').textContent='Restore last backup'},5000)}
+ else{picking=false;$('restore').textContent='Restore last backup';post('undo')}
+};
+$('live').onclick=async()=>{
+ $('check').textContent='Checking…';
+ try{const res=await fetch('https://clientsettings.roblox.com/v2/client-version/MacPlayer/channel/LIVE');const data=await res.json();if(!data.version)throw Error();$('check').textContent='LIVE  '+data.version}
+ catch{$('check').textContent='Could not check LIVE. Use Get Roblox for the current release.'}
+};
+post('load');

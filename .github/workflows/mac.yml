@@ -1,0 +1,28 @@
+name: Mac build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check settings and scripts
+        run: |
+          node macOS/test.js
+          node --check macOS/home.js
+          node --check macOS/music.js
+          plutil -lint macOS/Info.plist
+      - name: Build universal application
+        run: bash macOS/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FiveStrap-macOS
+          path: build/FiveStrap-macOS.zip
+          if-no-files-found: error
