@@ -141,7 +141,7 @@ API_AVAILABLE(macos(12.3))
    if(![source addStreamOutput:self type:SCStreamOutputTypeScreen sampleHandlerQueue:dispatch_get_main_queue() error:NULL]){[self failed];return;}
    NSDictionary *profile=decode(readFile(settings));
    NSInteger cap=[profile isKindOfClass:NSDictionary.class]?[profile[@"fps"]integerValue]:0;
-   capLabel=cap>0&&cap<=1000?[NSString stringWithFormat:@"CAP %ld",(long)cap]:@"WINDOW";
+   capLabel=cap>0&&cap<=5000?[NSString stringWithFormat:@"CAP %ld",(long)cap]:@"WINDOW";
    positionMeter(NO);
    [source startCaptureWithCompletionHandler:^(NSError *err){
     dispatch_async(dispatch_get_main_queue(),^{

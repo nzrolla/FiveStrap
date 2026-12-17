@@ -19,7 +19,7 @@ using System.Runtime.InteropServices;
 using P=System.IO.Path;
 using Path=System.Windows.Shapes.Path;
 [assembly:AssemblyTitle("FiveStrap")]
-[assembly:AssemblyVersion("1.6.4.0")]
+[assembly:AssemblyVersion("1.6.5.0")]
 public class Config {
  public string Choice="Newest"; public int Api; public bool Close,Alt;
  public bool[] Toggles=new bool[9];
@@ -64,15 +64,26 @@ public partial class Five {
  static void Buttons(string panel,string[] labels,Action<int> action){
  for(int i=0;i<labels.Length;i++){int j=i;var b=new Button{Content=labels[i],Padding=new Thickness(4,8,4,8),FontFamily=new FontFamily("Segoe UI"),FontWeight=FontWeights.SemiBold,FontSize=14,Margin=new Thickness(3,0,3,0)};b.Click+=delegate{action(j);};C<Panel>(panel).Children.Add(b);}
  }
+ static readonly int[] capStops={1,60,120,180,240,360,500,1000,2000,3500,5000};
+ static double CapPosition(int fpsValue){
+  int n=Math.Max(1,Math.Min(5000,fpsValue)),i=0;
+  while(capStops[i+1]<n)i++;
+  return (i+(n-capStops[i])/(double)(capStops[i+1]-capStops[i]))/10;
+ }
+ static int CapAt(double fraction){
+  double t=Math.Max(0,Math.Min(1,fraction))*10;
+  int i=Math.Min(9,(int)t);
+  return (int)Math.Round(capStops[i]+(t-i)*(capStops[i+1]-capStops[i]));
+ }
  static void Sync(){
  var scale=C<Canvas>("Scale");scale.Children.Clear();
  int val;int.TryParse(fps.Text,out val);
  var hot=Ink("#FF772D");var dim=Ink("#555C65");
- for(int j=0;j<=100;j++){
+ for(int j=0;j<=100;j+=10){
  double x=6+j*8.6;
- if(j%10==0){var t=new TextBlock{Text=(j==0?1:j*10).ToString(),Style=(Style)win.Resources["label"]};Canvas.SetLeft(t,j==0?0:j==100?842:x-10);Canvas.SetTop(t,36);scale.Children.Add(t);}
+ if(j%10==0){var t=new TextBlock{Text=capStops[j/10].ToString(),Style=(Style)win.Resources["label"]};Canvas.SetLeft(t,j==0?0:j==100?842:x-10);Canvas.SetTop(t,36);scale.Children.Add(t);}
  }
- double pos=6+Math.Max(0,Math.Min(val,1000))*.86;
+ double pos=6+CapPosition(val)*860;
  scale.Children.Add(new Line{X1=6,X2=866,Y1=20,Y2=20,StrokeThickness=5,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,Stroke=dim});
  scale.Children.Add(new Line{X1=6,X2=pos,Y1=20,Y2=20,StrokeThickness=5,StrokeStartLineCap=PenLineCap.Round,Stroke=hot});
  var thumb=new Border{Width=20,Height=20,CornerRadius=new CornerRadius(10),BorderThickness=new Thickness(4),BorderBrush=hot,Background=Brushes.White};
@@ -194,7 +205,7 @@ public partial class Five {
  static void Idle(){if(Process.GetProcessesByName("RobloxPlayerBeta").Length!=0)throw new Exception("Close Roblox Player before applying or restoring settings.");}
  static string FlagPath(string file){return P.Combine(P.GetDirectoryName(file),"ClientSettings","ClientAppSettings.json");}
  static void ApplyTo(string f){
- int cap;if(!int.TryParse(fps.Text,out cap)||cap<1||cap>1000)throw new Exception("Enter a whole FPS target from 1 to 1000.");
+ int cap;if(!int.TryParse(fps.Text,out cap)||cap<1||cap>5000)throw new Exception("Enter a whole FPS target from 1 to 5000.");
  var doc=ReadXml();var updated=json.Deserialize<Config>(json.Serialize(cfg));
  updated.Alt=C<CheckBox>("Alt").IsChecked==true;updated.Api=api;updated.Toggles=boxes.Select(b=>b.IsChecked==true).ToArray();updated.Close=C<CheckBox>("CloseAfter").IsChecked==true;updated.Choice=choice;
  Node(doc,"FramerateCap").InnerText=cap.ToString();Node(doc,"Fullscreen").InnerText=C<CheckBox>("Full").IsChecked==true?"true":"false";
@@ -284,7 +295,7 @@ public partial class Five {
  foreach(string name in new[]{"Hero","GraphicsArt","SettingsArt"})C<System.Windows.Controls.Image>(name).Source=fan;
  C<System.Windows.Controls.Image>("Logo").Source=new IconBitmapDecoder(Res("FiveStrap.ico"),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames.OrderByDescending(z=>z.PixelWidth).First();
  var scale=C<Canvas>("Scale");
- Action<Point> drag=p=>fps.Text=Math.Max(1,Math.Min(1000,(int)Math.Round((p.X-6)*1000/860))).ToString();
+ Action<Point> drag=p=>fps.Text=CapAt((p.X-6)/860).ToString();
  scale.MouseLeftButtonDown+=(s,e)=>{scale.CaptureMouse();drag(e.GetPosition(scale));};
  scale.MouseMove+=(s,e)=>{if(scale.IsMouseCaptured)drag(e.GetPosition(scale));};
  scale.MouseLeftButtonUp+=delegate{scale.ReleaseMouseCapture();};
@@ -311,9 +322,12 @@ public partial class Five {
  for(int i=0;i<3;i++){Page(i);var view=(FrameworkElement)win.Content;view.Measure(new Size(940,670));view.Arrange(new Rect(0,0,940,670));view.UpdateLayout();var b=new RenderTargetBitmap(940,670,96,96,PixelFormats.Pbgra32);b.Render(view);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(b));using(var s=File.Create("preview"+i+".png"))enc.Save(s);}
  Preset(2);api=2;C<CheckBox>("Alt").IsChecked=true;if(Flags().Count!=17)throw new Exception("Flag coverage");C<CheckBox>("Alt").IsChecked=false;
  TestOverlay();MeterTest();TestVisibility();TestUpdates();TestBrowser();var exe=P.Combine(root,"RobloxPlayerBeta.exe");File.Copy(Assembly.GetExecutingAssembly().Location,exe);var file=FlagPath(exe);Write(file,Bytes("{\"Other\":1,\"FIntFRMMinGrassDistance\":12}"));
- Preset(2);fps.Text="321";ApplyTo(exe);
- if(Flags().Count!=13||Node(ReadXml(),"FramerateCap").InnerText!="321"||Node(ReadXml(),"SavedQualityLevel").InnerText!="1"||!File.ReadAllText(file).Contains("Other"))throw new Exception("Apply failed");
- Load();if(api!=0||fps.Text!="321"||Flags().Count!=13)throw new Exception("Profile load failed"); const string pin="DFIntDebugFRMQualityLevelOverride";
+ for(int n=1;n<=5000;n++)if(CapAt(CapPosition(n))!=n)throw new Exception("FPS slider mismatch");
+ fps.Text="5001";bool rejected=false;try{ApplyTo(exe);}catch(Exception){rejected=true;}
+ if(!rejected)throw new Exception("Accepted invalid cap");
+ Preset(2);fps.Text="5000";ApplyTo(exe);
+ if(Flags().Count!=13||Node(ReadXml(),"FramerateCap").InnerText!="5000"||Node(ReadXml(),"SavedQualityLevel").InnerText!="1"||!File.ReadAllText(file).Contains("Other"))throw new Exception("Apply failed");
+ Load();if(api!=0||fps.Text!="5000"||Flags().Count!=13)throw new Exception("Profile load failed"); const string pin="DFIntDebugFRMQualityLevelOverride";
  if(File.ReadAllText(file).Contains(pin)||boxes[0].IsChecked==true)throw new Exception("Persistent override");
  var edit=ReadXml();Node(edit,"SavedQualityLevel").InnerText="7";edit.Save(xml);
  ApplyTo(exe);Load();ApplyTo(exe);

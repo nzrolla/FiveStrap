@@ -49,9 +49,13 @@ On macOS 12.3 or later, enable **Settings → Draggable FPS counter**. Grant Scr
 
 FiveStrap counts complete ScreenCaptureKit frames for the Player window using timestamps. It does not save or send frames. **CAP** is the saved target. Window updates can be limited by the display, capture rate or an idle scene. Compare 30 and 60 FPS in a moving scene, and use Roblox’s own stats for render rates above your display refresh rate.
 
+## FPS targets
+
+Enter a whole number from 1 to 5,000 or drag the slider. Common frame rates have more space for fine adjustment. Roblox may clamp or ignore the requested limit.
+
 ## Play from your browser
 
-A compact FiveStrap window shows launch progress while the Player starts.
+A compact FiveStrap window shows launch progress while the Player starts. It centers on the display under the pointer and scales with the available logical resolution.
 
 In Settings, turn on **Open browser games with FiveStrap**. Keep the launcher in its current folder. Click Play on roblox.com and accept the browser prompt. FiveStrap forwards the game link directly to the selected Roblox Player. Save your preferences with Apply before using the browser. Windows uses the selected installed build or checks LIVE, and avoids writing settings while Player is running.
 

@@ -47,11 +47,11 @@ function field(xml,name,val){
 function fpsTarget(old,profile){
  const current=Number(field(old.xml,'FramerateCap'));
  const saved=profile.fps;
- return [saved,current].find(n=>Number.isInteger(n)&&n>0&&n<=1000)||60;
+ return [saved,current].find(n=>Number.isInteger(n)&&n>0&&n<=5000)||60;
 }
 function apply(old,p){
  if(!old.xml)throw Error('Open Roblox once, quit it, then refresh.');
- if(!Number.isInteger(p.fps)||p.fps<1||p.fps>1000)throw Error('Enter a frame limit from 1 to 1000.');
+ if(!Number.isInteger(p.fps)||p.fps<1||p.fps>5000)throw Error('Enter a frame limit from 1 to 5000.');
  let xml=field(old.xml,'FramerateCap',p.fps);
  if(p.full!==null)xml=field(xml,'Fullscreen',p.full);
  if(p.low)xml=field(xml,'SavedQualityLevel',1);
@@ -79,6 +79,16 @@ function comparePlayer(installed,live){
  }
  return a.length===b.length?'Up to date on LIVE':'LIVE '+live;
 }
-return {parse,groups,apply,field,obj,fpsTarget,comparePlayer}
+const stops=[1,60,120,180,240,360,500,1000,2000,3500,5000];
+function capPosition(value){
+ const n=Math.max(1,Math.min(5000,value));
+ let i=0;while(stops[i+1]<n)i++;
+ return (i+(n-stops[i])/(stops[i+1]-stops[i]))*500;
+}
+function capAt(position){
+ const t=Math.max(0,Math.min(5000,position))/500,i=Math.min(9,Math.floor(t));
+ return Math.round(stops[i]+(t-i)*(stops[i+1]-stops[i]));
+}
+return {parse,groups,apply,field,obj,fpsTarget,comparePlayer,capPosition,capAt}
 })();
 if(typeof module!=='undefined')module.exports=FS;

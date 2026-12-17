@@ -29,7 +29,7 @@ static void openGame(NSURL *url){
  if(![profile isKindOfClass:NSDictionary.class])profile=@{};
  NSString *before=readFile(xml);
  NSNumber *cap=profile[@"fps"];
- if(playerRunning()||![cap isKindOfClass:NSNumber.class]||cap.intValue<1||cap.intValue>1000||!before){
+ if(playerRunning()||![cap isKindOfClass:NSNumber.class]||cap.intValue<1||cap.intValue>5000||!before){
   launchGame(url,profile);return;
  }
  // Keep the game URL native. Only send the preferences and target to the shared XML editor.

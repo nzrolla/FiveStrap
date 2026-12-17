@@ -222,7 +222,7 @@ int main(){
  if(smokeMode){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,25*NSEC_PER_SEC),dispatch_get_main_queue(),^{NSLog(@"UI startup timed out");exit(1);});}
  if(smokeMode){
  if(!gameLink([NSURL URLWithString:@"roblox-player:1+launchmode:play"])||!gameLink([NSURL URLWithString:@"roblox://experiences/start?placeId=123"])||gameLink([NSURL URLWithString:@"https://example.com"]))exit(35);
- settingsTest();updateTest();showLaunch();finishLaunch();
+ settingsTest();updateTest();testLaunchFrame();showLaunch();finishLaunch();
  }else [NSTimer scheduledTimerWithTimeInterval:14400 repeats:YES block:^(NSTimer *timer){checkApp(NO);}];
  [window makeKeyAndOrderFront:nil];[app activateIgnoringOtherApps:YES];[app run];
  }return 0;

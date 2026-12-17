@@ -10,13 +10,31 @@ static void finishLaunch(void){
 static void launchFailure(NSString *reason){
  finishLaunch();[window makeKeyAndOrderFront:nil];say(reason);
 }
+static NSRect launchFrame(NSRect screen){
+ CGFloat scale=MAX(1.,MIN(1.5,sqrt(MIN(NSWidth(screen)/1920.,NSHeight(screen)/1080.))));
+ CGFloat w=2*round(184*scale),h=2*round(69*scale);
+ return NSMakeRect(NSMidX(screen)-w/2,NSMidY(screen)-h/2,w,h);
+}
+static void testLaunchFrame(void){
+ for(int height=1440;height<=2160;height+=720)for(int density=1;density<=2;density++){
+  NSRect screen=NSMakeRect(-2560,300,height*16./9/density,height/density);
+  NSRect frame=launchFrame(screen);
+  if(!NSContainsRect(screen,frame)||fabs(NSMidX(frame)-NSMidX(screen))>.01||fabs(NSMidY(frame)-NSMidY(screen))>.01)exit(47);
+ }
+}
 static void showLaunch(void){
  if(launchPanel)return;
- launchPanel=[[NSPanel alloc]initWithContentRect:NSMakeRect(0,0,368,138) styleMask:NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
+ NSScreen *display=NSScreen.mainScreen;
+ NSPoint pointer=NSEvent.mouseLocation;
+ for(NSScreen *screen in NSScreen.screens)if(NSPointInRect(pointer,screen.frame)){display=screen;break;}
+ NSRect frame=launchFrame(display.frame);
+ launchPanel=[[NSPanel alloc]initWithContentRect:frame styleMask:NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
  launchPanel.opaque=NO;launchPanel.backgroundColor=NSColor.clearColor;
  launchPanel.level=NSFloatingWindowLevel;launchPanel.hidesOnDeactivate=NO;
  launchPanel.collectionBehavior=NSWindowCollectionBehaviorCanJoinAllSpaces|NSWindowCollectionBehaviorFullScreenAuxiliary;
- NSView *surface=launchPanel.contentView;surface.wantsLayer=YES;
+ NSView *surface=launchPanel.contentView;
+ [surface setBoundsSize:NSMakeSize(368,138)];
+ surface.wantsLayer=YES;
  surface.layer.backgroundColor=[NSColor colorWithRed:.078 green:.086 blue:.102 alpha:1].CGColor;
  surface.layer.cornerRadius=18;surface.layer.borderWidth=1;
  surface.layer.borderColor=[NSColor colorWithWhite:1 alpha:.14].CGColor;
@@ -36,7 +54,7 @@ static void showLaunch(void){
  travel.fromValue=@48;travel.toValue=@264;travel.autoreverses=YES;travel.duration=.85;travel.repeatCount=HUGE_VALF;
  travel.timingFunction=[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
  [pulse addAnimation:travel forKey:@"loading"];
- [launchPanel center];[launchPanel orderFrontRegardless];
+ [launchPanel setFrame:frame display:NO];[launchPanel orderFrontRegardless];
  unsigned ticket=++launchNumber;
  dispatch_after(dispatch_time(DISPATCH_TIME_NOW,20*NSEC_PER_SEC),dispatch_get_main_queue(),^{
   if(ticket==launchNumber)finishLaunch();

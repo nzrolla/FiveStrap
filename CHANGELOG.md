@@ -1,5 +1,10 @@
 # Updates
 
+## 2026-12-17 · FiveStrap v1.6.5
+
+- Center the browser loading panel on the display under the pointer and adjust its size for 1440p, 4K and scaled displays.
+- Raise the Windows and Mac FPS target to 5,000. Keep fine slider control at lower rates and allow exact typed values.
+
 ## 2026-12-17 · FiveStrap v1.6.4
 
 - Added a draggable Mac window FPS counter with saved position, reset, right-click hide and a separate saved cap label.

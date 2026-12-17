@@ -24,14 +24,20 @@ function values(){return {compat:$('compat').checked,fps:Number($('fps').value),
 function active(){return Object.assign({},...values().options.map(i=>FS.groups[i][1]),custom)}
 function sync(){
  const p=values();$('fps').style.width=(Math.max(1,$('fps').value.length)*.65+.31)+'em';
- $('scale').value=p.fps;[...$('caps').children].forEach(el=>el.classList.toggle('on',Number(el.textContent)===p.fps));
+ $('scale').value=FS.capPosition(p.fps);$('scale').setAttribute('aria-valuetext',p.fps+' FPS');[...$('caps').children].forEach(el=>el.classList.toggle('on',Number(el.textContent)===p.fps));
  const size=Object.keys(active()).length;
  $('quality').textContent=Object.keys(custom).length?'Custom graphics':p.options.length===8?'Lowest graphics':size?'Custom graphics':'Standard graphics';
  $('summary').textContent=size+' flags selected'+(p.low?'   /   Level 1 once':'');
  $('custom').textContent='Custom FastFlags'+(Object.keys(custom).length?' ('+Object.keys(custom).length+')':'');
 }
 $('fps').oninput=()=>{$('fps').value=$('fps').value.replace(/\D/g,'');sync()};
-$('scale').oninput=()=>{$('fps').value=$('scale').value;sync()};
+$('scale').onkeydown=e=>{
+ const delta={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:100,PageDown:-100}[e.key];
+ if(!delta)return;
+ e.preventDefault();
+ $('fps').value=Math.min(5000,Math.max(1,Number($('fps').value)+delta));sync();
+};
+$('scale').oninput=()=>{$('fps').value=FS.capAt($('scale').value);sync()};
 $('low').onchange=sync;
 function preset(n){
  options.forEach((el,i)=>el.checked=n===2||(n===1&&[1,2,3].includes(i)));$('low').checked=n===2;if(!n)custom={};sync();
