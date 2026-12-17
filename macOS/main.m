@@ -1,4 +1,10 @@
 #import "Native.h"
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#include <stdlib.h>
+static BOOL smokeMode,homeLoaded,miniLoaded;
+static void checkReady(void){
+ if(smokeMode&&homeLoaded&&miniLoaded){NSLog(@"Launcher and mini player loaded.");exit(0);}
+}
 static NSApplication *app;
 static NSWindow *window;
 static NSPanel *panel;
@@ -15,10 +21,10 @@ static BOOL put(NSString *p,NSString *s){
  if(!s)return !exists(p)||[[NSFileManager defaultManager]removeItemAtPath:p error:NULL];
  return [s writeToFile:p atomically:YES encoding:4 error:NULL];
 }
-static void send(WKWebView *view,NSDictionary *msg){
+static void deliverWebMessage(WKWebView *view,NSDictionary *msg){
  NSString *json=encode(msg);if(json)[view evaluateJavaScript:[NSString stringWithFormat:@"receive(%@)",json] completionHandler:nil];
 }
-static void say(NSString *text){send(mainView,@{@"status":text});}
+static void say(NSString *text){deliverWebMessage(mainView,@{@"status":text});}
 static BOOL valid(NSString *p){
  if(!p.length)return NO;
  NSString *bid=[[NSBundle bundleWithPath:p]bundleIdentifier];
@@ -50,7 +56,7 @@ static BOOL writeSet(NSDictionary *next,NSDictionary *old){
 static void syncUI(){
  NSDictionary *d=snapshot();if(!d){say(@"Cannot read your settings. Check file permissions.");return;}
  NSBundle *b=valid(player)?[NSBundle bundleWithPath:player]:nil;
- send(mainView,@{@"load":d,@"player":b?player:@"",@"version":[b objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"",@"undo":@(exists(backup))});
+ deliverWebMessage(mainView,@{@"load":d,@"player":b?player:@"",@"version":[b objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"",@"undo":@(exists(backup))});
 }
 static void commit(NSDictionary *msg,BOOL undo){
  if(running(bundle)||running(@"com.roblox.Roblox")){say(@"Quit Roblox with ⌘Q before saving or restoring.");return;}
@@ -72,14 +78,14 @@ static void commit(NSDictionary *msg,BOOL undo){
  }
 }
 static void spotify(NSString *action){
- if(!running(@"com.spotify.client")){send(mini,@{@"title":@"Spotify",@"artist":@"Play a song in Spotify"});return;}
+ if(!running(@"com.spotify.client")){deliverWebMessage(mini,@{@"title":@"Spotify",@"artist":@"Play a song in Spotify"});return;}
  NSDictionary *commands=@{@"toggle":@"playpause",@"next":@"next track",@"prev":@"previous track",@"loop":@"set repeating to not repeating"};
  NSString *command=commands[action]?:@"";
  NSString *source=[NSString stringWithFormat:@"tell application id \"com.spotify.client\"\n%@\nset t to current track\nreturn {name of t,artist of t,(player position as integer) as text,(duration of t) as text, (player state is playing) as text,repeating as text,album of t}\nend tell",command];
  NSAppleEventDescriptor *result=[[[NSAppleScript alloc]initWithSource:source]executeAndReturnError:NULL];
- if([result numberOfItems]!=7){send(mini,@{@"title":@"Spotify unavailable",@"artist":@"Check Automation permission or playback"});return;}
+ if([result numberOfItems]!=7){deliverWebMessage(mini,@{@"title":@"Spotify unavailable",@"artist":@"Check Automation permission or playback"});return;}
  NSMutableArray *values=[NSMutableArray array];for(int i=1;i<=7;i++)[values addObject:[[result descriptorAtIndex:i]stringValue]?:@""];
- send(mini,@{@"song":values});
+ deliverWebMessage(mini,@{@"song":values});
 }
 @interface Host:NSObject<NSApplicationDelegate,WKScriptMessageHandler>
 @end
@@ -101,16 +107,21 @@ static void spotify(NSString *action){
  NSDictionary *m=[message body];if(![m isKindOfClass:[NSDictionary class]])return;
  NSString *op=m[@"op"];if(![op isKindOfClass:[NSString class]])return;
  if([message webView]==mini){
- if([op isEqualToString:@"ready"])ready=YES;
+ if([op isEqualToString:@"ready"]){ready=YES;miniLoaded=YES;checkReady();}
  else if([op isEqualToString:@"hide"]){hidden=YES;[panel orderOut:nil];say(@"Music hidden. Click Show player in Settings to restore it.");}
  else if(enabled&&!hidden)spotify(op);
  return;
  }
  if([message webView]!=mainView)return;
+ if(smokeMode){
+ if([op isEqualToString:@"load"])deliverWebMessage(mainView,@{@"load":@{@"xml":@"<roblox><int name=\"FramerateCap\">60</int><bool name=\"Fullscreen\">false</bool></roblox>"},@"version":@"Test",@"player":@"Test",@"undo":@NO});
+ if([op isEqualToString:@"loaded"]){homeLoaded=YES;checkReady();}
+ return;
+ }
  if([op isEqualToString:@"load"])syncUI();
  if([op isEqualToString:@"first"]&&valid(player))[[NSWorkspace sharedWorkspace]openURL:[NSURL fileURLWithPath:player]];
  if([op isEqualToString:@"browse"]){
- NSOpenPanel *picker=[NSOpenPanel openPanel];[picker setAllowedFileTypes:@[@"app"]];
+ NSOpenPanel *picker=[NSOpenPanel openPanel];[picker setAllowedContentTypes:@[UTTypeApplicationBundle]];
  if([picker runModal]==1){NSString *p=[[picker URL]path];if(valid(p)){player=p;put(at(root,@"selected.txt"),p);syncUI();}else say(@"Select Roblox.app containing RobloxPlayer.");}
  }
  if([op isEqualToString:@"music"]){enabled=[m[@"on"]boolValue];hidden=NO;[self tick:nil];}
@@ -125,6 +136,7 @@ static void spotify(NSString *action){
 static Host *host;
 int main(){
  @autoreleasepool{
+ smokeMode=getenv("FIVESTRAP_SMOKE")!=NULL;
  app=[NSApplication sharedApplication];[app setActivationPolicy:0];host=[Host new];[app setDelegate:host];
  root=at(NSHomeDirectory(),@"Library/Application Support/FiveStrap");
  [[NSFileManager defaultManager]createDirectoryAtPath:root withIntermediateDirectories:YES attributes:nil error:NULL];
@@ -150,12 +162,14 @@ int main(){
  [window setDelegate:(id)host];[window setReleasedWhenClosed:NO];[window setTitle:@"FiveStrap"];[window setMinSize:NSMakeSize(760,620)];[window center];
  panel=[[NSPanel alloc]initWithContentRect:NSMakeRect(30,100,390,190) styleMask:128 backing:2 defer:NO];
  [panel setReleasedWhenClosed:NO];[panel setFloatingPanel:YES];[panel setHidesOnDeactivate:NO];[panel setLevel:3];[panel setCollectionBehavior:257];[panel setMovableByWindowBackground:YES];[panel setFrameAutosaveName:@"FiveStrapMusic"];
- mini=[host page:@"music.html" width:390 height:190];[panel setContentView:mini];
+ mini=[host page:@"music.html" width:390 height:190];[panel setContentView:mini];if(smokeMode)[panel orderFrontRegardless];
  mainView=[host page:@"home.html" width:940 height:680];[window setContentView:mainView];
  [NSTimer scheduledTimerWithTimeInterval:1 target:host selector:@selector(tick:) userInfo:nil repeats:YES];
+ if(smokeMode){dispatch_after(dispatch_time(DISPATCH_TIME_NOW,25*NSEC_PER_SEC),dispatch_get_main_queue(),^{NSLog(@"UI startup timed out");exit(1);});}
  [window makeKeyAndOrderFront:nil];[app activateIgnoringOtherApps:YES];[app run];
  }return 0;
 }
+
 
 
 

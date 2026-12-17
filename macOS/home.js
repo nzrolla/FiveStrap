@@ -64,7 +64,7 @@ function receive(msg){
  $('fps').value=FS.field(old.xml,'FramerateCap');
  try{$('full').checked=FS.field(old.xml,'Fullscreen')==='true';$('full').disabled=false}catch{}
  }
- sync();tell(old.xml?'Ready. Quit Roblox before applying changes.':'Launch Roblox once, quit it, then refresh in Settings.');
+ sync();post('loaded');tell(old.xml?'Ready. Quit Roblox before applying changes.':'Launch Roblox once, quit it, then refresh in Settings.');
  }catch(e){tell(e.message)}
 }
 function save(launch){
@@ -85,3 +85,4 @@ $('live').onclick=async()=>{
  catch{$('check').textContent='Could not check LIVE. Use Get Roblox for the current release.'}
 };
 post('load');
+

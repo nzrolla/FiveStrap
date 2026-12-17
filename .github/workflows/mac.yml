@@ -21,8 +21,11 @@ jobs:
           plutil -lint macOS/Info.plist
       - name: Build universal application
         run: bash macOS/build.sh
+      - name: Open launcher and music views with sample settings
+        run: FIVESTRAP_SMOKE=1 build/FiveStrap.app/Contents/MacOS/FiveStrap
       - uses: actions/upload-artifact@v4
         with:
           name: FiveStrap-macOS
           path: build/FiveStrap-macOS.zip
           if-no-files-found: error
+
