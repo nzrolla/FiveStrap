@@ -14,6 +14,6 @@ iconutil -c icns "$out/FiveStrap.iconset" -o "$app/Contents/Resources/FiveStrap.
 xcrun clang -DMAC_SDK -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -fobjc-arc -Os -framework UniformTypeIdentifiers -framework Cocoa -framework WebKit main.m -o "$app/Contents/MacOS/FiveStrap"
 codesign --force --sign - "$app"
 codesign --verify --strict --verbose "$app"
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/FiveStrap"
+lipo "$app/Contents/MacOS/FiveStrap" -verify_arch arm64 x86_64
 ditto -c -k --sequesterRsrc --keepParent "$app" "$out/FiveStrap-macOS.zip"
 

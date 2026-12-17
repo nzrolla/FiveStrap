@@ -2,6 +2,8 @@
 
 ## 2026-12-17 · Mac build verification
 
+- Corrected the architecture verification command so the workflow can package the signed application.
+
 - Resolved a macOS SDK naming collision, updated the app picker, and added a startup check that loads the launcher and music views using sample data.
 
 ## 2026-12-17 · Mac beta and Windows 1.6 source
