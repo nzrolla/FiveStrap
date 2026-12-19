@@ -1,5 +1,10 @@
 # Updates
 
+## 2026-12-17 · FiveStrap v1.6.8
+
+- Check for Roblox updates on browser Play and install newer LIVE versions before forwarding the game link. Skip installs during active sessions.
+- Added a separate Update Roblox on Play setting. Windows keeps explicit build selections. Mac installs a verified copy inside FiveStrap’s support folder.
+
 ## 2026-12-17 · FiveStrap v1.6.7
 
 - Fixed an invalid Mac signature requirement that rejected the official Player during browser launches and temporary FastFlag delivery.

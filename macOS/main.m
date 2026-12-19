@@ -70,10 +70,11 @@ static void checkPlayer(void){
   deliverWebMessage(mainView,@{@"live":livePlayer});
  });
 }
+static NSString *installedVersion(NSString *path);
 static void syncUI(){
  NSDictionary *d=snapshot();if(!d){say(@"Cannot read your settings. Check file permissions.");return;}
  NSBundle *b=valid(player)?[NSBundle bundleWithPath:player]:nil;
- deliverWebMessage(mainView,@{@"load":d,@"player":b?player:@"",@"version":[b objectForInfoDictionaryKey:@"CFBundleShortVersionString"]?:@"",@"undo":@(exists(backup))});
+ deliverWebMessage(mainView,@{@"load":d,@"player":b?player:@"",@"version":installedVersion(player)?:@"",@"undo":@(exists(backup))});
  inspectDisk(nil);
 }
 static void commit(NSDictionary *msg,BOOL undo){
@@ -121,6 +122,7 @@ static void spotify(NSString *action){
 }
 #import "Meter.h"
 #import "Launch.h"
+#import "PlayerUpdate.h"
 #import "Browser.h"
 @interface Host:NSObject<NSApplicationDelegate,WKScriptMessageHandler>
 @end
@@ -161,8 +163,9 @@ static void spotify(NSString *action){
  }
  return;
  }
- if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;checkPlayer();meterMessage(m);if(queuedGame){NSURL *link=queuedGame;queuedGame=nil;openGame(link);}browserStatus();reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
+ if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;if(!queuedGame)checkPlayer();meterMessage(m);deliverWebMessage(mainView,@{@"autoPlayer":@(autoPlayer())});if(queuedGame){NSURL *link=queuedGame;queuedGame=nil;openGame(link);}browserStatus();reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
  if([@[@"meter",@"showMeter",@"resetMeter"] containsObject:op])meterMessage(m);
+ if([op isEqualToString:@"autoPlayer"])[NSUserDefaults.standardUserDefaults setBool:![m[@"on"]boolValue] forKey:playerOff];
  if([op isEqualToString:@"browser"])bindBrowser([m[@"on"]boolValue],0);
  if([op isEqualToString:@"checkUpdate"]){checkApp(YES);checkPlayer();}
  if([op isEqualToString:@"checkPlayer"])checkPlayer();
@@ -209,6 +212,18 @@ int main(){
   if(problem){NSLog(@"%@",problem);return 52;}
   if(!playerSignatureError(NSBundle.mainBundle.bundlePath))return 53;
   NSLog(@"Official Player signature accepted.");
+  if(getenv("FIVESTRAP_INSTALL_TEST")){
+   root=at(NSTemporaryDirectory(),NSUUID.UUID.UUIDString);
+   NSFileManager *fm=NSFileManager.defaultManager;
+   if(![fm createDirectoryAtPath:at(root,@"Player") withIntermediateDirectories:YES attributes:nil error:NULL])return 54;
+   NSString *source=player,*ver=installedVersion(player),*candidate=at(root,@"Test.app");
+   if(!isPlayerVersion(ver)||needsLive(ver,ver)||!needsLive(@"0.1.0.1",ver)||needsLive(@"0.99.1.1",@"0.9.0.5"))return 55;
+   for(int i=0;i<2;i++){
+    if(![fm copyItemAtPath:source toPath:candidate error:NULL]||selectUpdate(candidate,@"0.0.0.0")||!selectUpdate(candidate,ver)||playerSignatureError(player)||![readFile(at(root,@"selected.txt"))isEqual:player])return 56;
+   }
+   [fm removeItemAtPath:root error:NULL];
+   NSLog(@"Fresh installation, version rejection and replacement passed.");
+  }
   return 0;
  }
  smokeMode=getenv("FIVESTRAP_SMOKE")!=NULL;

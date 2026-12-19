@@ -19,7 +19,7 @@ using System.Runtime.InteropServices;
 using P=System.IO.Path;
 using Path=System.Windows.Shapes.Path;
 [assembly:AssemblyTitle("FiveStrap")]
-[assembly:AssemblyVersion("1.6.7.0")]
+[assembly:AssemblyVersion("1.6.8.0")]
 public class Config {
  public string Choice="Newest"; public int Api; public bool Close,Alt;
  public bool[] Toggles=new bool[9];
@@ -265,6 +265,9 @@ public partial class Five {
  [DllImport("wintrust.dll",ExactSpelling=true)]static extern int WinVerifyTrust(IntPtr wnd,ref Guid id,Trust trust);
  static void Verify(string f){
  if(!string.Equals(P.GetFileName(f),"RobloxPlayerBeta.exe",StringComparison.OrdinalIgnoreCase))throw new Exception("Select RobloxPlayerBeta.exe.");
+ VerifyPublisher(f);
+ }
+ static void VerifyPublisher(string f){
  var id=new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");var file=new FileInfoTrust{path=f};
  var ptr=Marshal.AllocHGlobal(file.size);Marshal.StructureToPtr(file,ptr,false);
  try{if(WinVerifyTrust(new IntPtr(-1),ref id,new Trust{file=ptr})!=0)throw new Exception("Windows couldn't verify this Roblox executable. Use Get Roblox for an official copy.");}
@@ -311,7 +314,7 @@ public partial class Five {
  Click("Allow",()=>Process.Start("https://devforum.roblox.com/t/3966569"));
  Click("Install",()=>Process.Start("https://www.roblox.com/download"));
  Click("Apply",()=>Run(false));Click("Launch",()=>Run(true));Click("Undo",Undo);
- Load();SetupBrowser();SetupOverlay();SetupVisibility();SetupUpdates();Page(0);Tell(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes.");
+ Load();SetupAutoPlayer();SetupBrowser();SetupOverlay();SetupVisibility();SetupUpdates();Page(0);Tell(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes.");
  }
 #if TEST
  static void Test(){

@@ -61,6 +61,12 @@ FiveStrap counts complete ScreenCaptureKit frames for the Player window using ti
 
 Enter a whole number from 1 to 5,000 or drag the slider. Common frame rates have more space for fine adjustment. Roblox may clamp or ignore the requested limit.
 
+## Automatic Roblox installation
+
+**Update Roblox on Play** is enabled by default. Clicking Play on the Roblox website checks LIVE, installs an available update before opening the requested game and skips installation during active sessions. FiveStrap must handle browser links. Allow time for downloads and any operating system prompts. A game link can expire during a long update. Press Play again if that happens.
+
+Windows uses the signed Roblox installer with Automatic and LIVE. Explicitly selected builds are left alone. Mac downloads the official Player ZIP and verifies its version, developer team and signature before switching to a copy inside FiveStrap’s Application Support folder. Turn off **Update Roblox on Play** to keep a specific Mac build. This setting is independent of launcher updates.
+
 ## Play from your browser
 
 A compact FiveStrap window shows launch progress while the Player starts. It centers on the display under the pointer and scales with the available logical resolution.
@@ -71,7 +77,7 @@ The switch controls both roblox-player and roblox links for your account. On mac
 
 ## Launcher updates
 
-At startup FiveStrap checks the Roblox LIVE version in the background. The Player row shows the comparison. Use Get Roblox in Settings to update Player. Checking never changes a pinned build. **Check now** checks both products.
+At startup FiveStrap checks the Roblox LIVE version in the background. The Player row shows the comparison. Get Roblox in Settings remains available for manual installation. **Check now** checks both products.
 
 Starting with v1.6.1, FiveStrap checks GitHub Releases at startup and every four hours while open. It downloads a newer signed stable release for your platform and installs it when you quit. Keep the app in a writable folder. Open Settings to turn automatic updates off or choose **Check now** to download and install on quit. The Roblox LIVE channel is separate.
 

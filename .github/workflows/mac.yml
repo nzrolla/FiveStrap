@@ -34,7 +34,7 @@ jobs:
           app="$dir/RobloxPlayer.app"
           codesign -dv --verbose=4 "$app"
           codesign --verify --verbose=3 "$app"
-          FIVESTRAP_VERIFY_PLAYER="$app" build/FiveStrap.app/Contents/MacOS/FiveStrap
+          FIVESTRAP_INSTALL_TEST=1 FIVESTRAP_VERIFY_PLAYER="$app" build/FiveStrap.app/Contents/MacOS/FiveStrap
       - uses: actions/upload-artifact@v4
         with:
           name: FiveStrap-macOS

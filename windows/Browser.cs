@@ -132,13 +132,7 @@ public partial class Five {
   try{
    splash=CreateLaunch();splash.Show();
    var stage=(TextBlock)splash.FindName("Stage");
-   if(choice=="LIVE"){
-    stage.Text="Checking the LIVE channel…";
-    var data=await LiveRequest();
-    var result=json.Deserialize<Dictionary<string,string>>(data);
-    liveId=result["clientVersionUpload"];liveVer=result["version"];Scan("LIVE");
-   }
-   string file=Target();
+   string file=await BrowserPlayer(stage);
    if(file==null)throw new Exception("Select an installed Roblox Player in Settings.");
    stage.Text="Checking Roblox Player…";
    await Task.Run(()=>Verify(file));
@@ -163,6 +157,10 @@ public partial class Five {
  }
 #if TEST
  static void TestBrowser(){
+  if(!NeedsPlayer("Newest","0.9.0.1","0.10.0.1",false)||!NeedsPlayer("LIVE",null,"0.10.0.1",false)||
+   NeedsPlayer("Newest","0.10.0.1","0.10.0.1",false)||NeedsPlayer("Newest","0.11.0.1","0.10.0.1",false)||
+   NeedsPlayer("Pinned",null,"0.10.0.1",false)||NeedsPlayer("Newest",null,"0.10.0.1",true))throw new Exception("Player update decision failed");
+  Console.WriteLine("Browser update checks passed for old, missing, current, newer, pinned and running builds.");
   foreach(int height in new[]{1080,1440,2160}){
    int width=height*16/9;
    foreach(double dpi in new[]{1,1.25,1.5,2}){

@@ -6,8 +6,8 @@
 <key>CFBundleIdentifier</key><string>com.nzrolla.fivestrap</string>
 <key>CFBundleExecutable</key><string>FiveStrap</string>
 <key>CFBundleIconFile</key><string>FiveStrap.icns</string>
-<key>CFBundleShortVersionString</key><string>1.6.7</string>
-<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>1.6.8</string>
+<key>CFBundleVersion</key><string>9</string>
 <key>CFBundleURLTypes</key><array><dict>
 <key>CFBundleURLName</key><string>com.nzrolla.fivestrap.game</string>
 <key>CFBundleTypeRole</key><string>Viewer</string>

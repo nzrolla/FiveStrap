@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://clientsettings.roblox.com https://clientsettingscdn.roblox.com; object-src 'none'; frame-src 'none'; base-uri 'none'">
 <title>FiveStrap</title><link rel="stylesheet" href="main.css">
-<header><img width="44" height="44" src="Five.png"><strong>FiveStrap</strong><nav><button class="on">Performance</button><button>Graphics</button><button>Settings</button></nav><small>MAC &nbsp; / &nbsp; 1.6.7</small></header>
+<header><img width="44" height="44" src="Five.png"><strong>FiveStrap</strong><nav><button class="on">Performance</button><button>Graphics</button><button>Settings</button></nav><small>MAC &nbsp; / &nbsp; 1.6.8</small></header>
 <main>
 <section>
 <div class="hero"><div><input id="fps" type="text" maxlength="4" value="60" aria-label="Frame rate limit" inputmode="numeric"><b>FPS</b></div><i>Frame rate limit</i></div>
@@ -22,7 +22,7 @@
 </div></section>
 <section hidden><h1>Settings</h1><div class="body">
 <div class="box"><div class="row"><strong>Player version</strong><button id="browse" class="metal">Choose Roblox.app</button><button id="refresh">Refresh</button><button id="download">Get Roblox ↗</button></div>
-<p id="version"></p><div class="row"><button id="live">Check LIVE</button><small id="check">Checks the latest Mac release online.</small></div></div>
+<p id="version"></p><label><input id="autoPlayer" type="checkbox" checked>Update Roblox on browser Play</label><p>Uses a verified LIVE copy in FiveStrap’s support folder. Turn off to keep a specific version.</p><div class="row"><button id="live">Check LIVE</button><small id="check">Checks the latest Mac release online.</small></div></div>
 <div class="box"><div class="row"><label><input type="checkbox" id="meter">Draggable FPS counter</label><button id="resetMeter">Reset position</button><button id="showMeter" hidden>Show counter</button></div>
 <p id="meterStatus" role="status">Off</p><p>Counts new Roblox window frames. CAP is your saved target. Display or capture limits can hide higher FPS. Requires macOS 12.3+ and Screen Recording access. No frames are saved or sent.</p></div>
 <div class="box row"><label><input type="checkbox" id="browser">Open browser games with FiveStrap</label><small>Applies to Roblox Play links</small></div>

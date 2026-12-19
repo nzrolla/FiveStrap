@@ -71,7 +71,9 @@ function displayVersion(){
 }
 $('inspect').onclick=()=>post('inspect');
 $('testCap').onclick=()=>{$('fps').value='30';sync();tell('30 FPS selected. Quit Roblox, then click Launch Roblox. Use Shift + F5 in a game.')};
+$('autoPlayer').onchange=()=>post('autoPlayer',{on:$('autoPlayer').checked});
 function receive(msg){
+ if(typeof msg.autoPlayer==='boolean'){$('autoPlayer').checked=msg.autoPlayer;return}
  if(msg.fresh){
   const data=msg.fresh;
   if((data.profile||'')!==(old.profile||'')){post('load');tell('Profile changed. Review and retry.');return}

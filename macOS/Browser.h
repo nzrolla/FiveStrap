@@ -21,10 +21,20 @@ static void launchGame(NSURL *url,NSDictionary *profile){
   });
  }];
 }
+static void continueGame(NSURL *url);
 static void openGame(NSURL *url){
  if(!gameLink(url)||smokeMode)return;
  showLaunch();
- if(!homeLoaded){queuedGame=url;return;}
+ if(!homeLoaded||updatingPlayer){queuedGame=url;return;}
+ updatingPlayer=YES;
+ updateBeforePlay(^(NSString *failure){
+  updatingPlayer=NO;
+  NSURL *game=queuedGame?:url;queuedGame=nil;
+  if(failure){launchFailure(failure);return;}
+  continueGame(game);
+ });
+}
+static void continueGame(NSURL *url){
  NSDictionary *profile=decode(readFile(settings));
  if(![profile isKindOfClass:NSDictionary.class])profile=@{};
  if(playerRunning()){

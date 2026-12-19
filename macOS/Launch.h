@@ -2,6 +2,7 @@
 static NSPanel *launchPanel;
 static NSTextField *launchLabel;
 static unsigned launchNumber;
+static BOOL updatingPlayer;
 static void finishLaunch(void){
  launchNumber++;
  [launchPanel orderOut:nil];
@@ -57,13 +58,14 @@ static void showLaunch(void){
  [launchPanel setFrame:frame display:NO];[launchPanel orderFrontRegardless];
  unsigned ticket=++launchNumber;
  dispatch_after(dispatch_time(DISPATCH_TIME_NOW,20*NSEC_PER_SEC),dispatch_get_main_queue(),^{
-  if(ticket==launchNumber)finishLaunch();
+  if(ticket==launchNumber&&!updatingPlayer)finishLaunch();
  });
 }
 static void waitForPlayer(void){
  unsigned ticket=launchNumber;
+ double deadline=NSDate.timeIntervalSinceReferenceDate+20;
  [NSTimer scheduledTimerWithTimeInterval:.25 repeats:YES block:^(NSTimer *timer){
   if(ticket!=launchNumber){[timer invalidate];return;}
-  if(inGame()){finishLaunch();[timer invalidate];}
+  if(inGame()||NSDate.timeIntervalSinceReferenceDate>=deadline){finishLaunch();[timer invalidate];}
  }];
 }
