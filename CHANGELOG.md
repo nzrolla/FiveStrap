@@ -1,5 +1,10 @@
 # Updates
 
+## 2026-12-20 · FiveStrap v1.6.9
+
+- Windows now edits only the requested Player preferences. This preserves Roblox's encoded tutorial data and prevents repeated FPS changes from inflating the settings file.
+- Incomplete or oversized XML no longer stops the Windows launcher from opening. The Mac build keeps feature parity with v1.6.8.
+
 ## 2026-12-17 · FiveStrap v1.6.8
 
 - Check for Roblox updates on browser Play and install newer LIVE versions before forwarding the game link. Skip installs during active sessions.

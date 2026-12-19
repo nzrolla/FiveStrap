@@ -19,7 +19,7 @@ using System.Runtime.InteropServices;
 using P=System.IO.Path;
 using Path=System.Windows.Shapes.Path;
 [assembly:AssemblyTitle("FiveStrap")]
-[assembly:AssemblyVersion("1.6.8.0")]
+[assembly:AssemblyVersion("1.6.9.0")]
 public class Config {
  public string Choice="Newest"; public int Api; public bool Close,Alt;
  public bool[] Toggles=new bool[9];
@@ -174,10 +174,66 @@ public partial class Five {
  finally{win.IsEnabled=true;}
  if(next!=null)Safe(next);
  }
+ const int SettingsLimit=4*1024*1024;
+ static string settingsWarning;
+ static byte[] ReadPlayerSettings(string path){
+ using(var f=File.OpenRead(path)){
+ if(f.Length>SettingsLimit)throw new InvalidDataException("Roblox settings are unusually large. Restore a smaller backup or let Roblox recreate the file.");
+ using(var r=new BinaryReader(f))return r.ReadBytes((int)f.Length);
+ }
+ }
+ static XmlReader Reader(string text){
+ return XmlReader.Create(new StringReader(text),new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=SettingsLimit});
+ }
+ static XmlDocument ParsePlayer(string text){
+ var doc=new XmlDocument{XmlResolver=null,PreserveWhitespace=true};
+ try{using(var r=Reader(text))doc.Load(r);}
+ catch(XmlException e){throw new InvalidDataException("Roblox settings are incomplete. Restore a backup in Settings or let Roblox recreate the file.",e);}
+ return doc;
+ }
+ static string SettingsText(byte[] data){
+ try{return new System.Text.UTF8Encoding(false,true).GetString(data).TrimStart('\uFEFF');}
+ catch(System.Text.DecoderFallbackException e){throw new InvalidDataException("Roblox settings need UTF-8 encoding.",e);}
+ }
  static XmlDocument ReadXml(){
- var doc=new XmlDocument();doc.XmlResolver=null;doc.PreserveWhitespace=true;
  if(!File.Exists(xml))throw new Exception("Open Roblox once, then close it to initialise Player settings.");
- doc.Load(xml);return doc;
+ return ParsePlayer(SettingsText(ReadPlayerSettings(xml)));
+ }
+ // Roblox uses decimal references for individual UTF-8 bytes. Serializing a DOM
+ // converts them to characters that Player encodes again on every save.
+ static byte[] PatchPlayer(byte[] data,Dictionary<string,string> edits){
+ string text=SettingsText(data);
+ var before=ParsePlayer(text);
+ var lines=new List<int>{0};
+ for(int i=0;i<text.Length;i++){
+ if(text[i]=='\r'&&i+1<text.Length&&text[i+1]=='\n')i++;
+ if(text[i]=='\r'||text[i]=='\n')lines.Add(i+1);
+ }
+ var output=new System.Text.StringBuilder();
+ int cursor=0,properties=-1;
+ var seen=new HashSet<string>();
+ using(var reader=Reader(text)){
+ while(reader.Read()){
+ if(reader.NodeType==XmlNodeType.EndElement&&reader.Depth==properties)properties=-1;
+ if(reader.NodeType!=XmlNodeType.Element)continue;
+ if(reader.Name=="Properties"&&!reader.IsEmptyElement){properties=reader.Depth;continue;}
+ if(properties<0||reader.Depth!=properties+1)continue;
+ string key=reader.GetAttribute("name"),value;
+ if(key==null||!edits.TryGetValue(key,out value)||!seen.Add(key))continue;
+ if(Node(before,key).InnerText==value)continue;
+ if(reader.IsEmptyElement||!reader.Read()||reader.NodeType!=XmlNodeType.Text)throw new InvalidDataException("Unsupported Player preference: "+key);
+ var info=(IXmlLineInfo)reader;
+ int start=lines[info.LineNumber-1]+info.LinePosition-1;
+ int end=text.IndexOf('<',start);
+ if(end<start||!reader.Read()||reader.NodeType!=XmlNodeType.EndElement)throw new InvalidDataException("Invalid Player preference: "+key);
+ output.Append(text,cursor,start-cursor).Append(value);
+ cursor=end;
+ }
+ }
+ string result=output.Append(text,cursor,text.Length-cursor).ToString();
+ var check=ParsePlayer(result);
+ foreach(var edit in edits)if(Node(check,edit.Key).InnerText!=edit.Value)throw new InvalidDataException("Could not update "+edit.Key);
+ return Bytes((data.Length>=3&&data[0]==239&&data[1]==187&&data[2]==191?"\uFEFF":"")+result);
  }
  static XmlNode Node(XmlDocument doc,string key){
  var n=doc.SelectSingleNode("//Properties/*[@name='"+key+"']");if(n==null)throw new Exception("Missing Player preference: "+key);return n;
@@ -186,8 +242,9 @@ public partial class Five {
  cfg=File.Exists(state)?json.Deserialize<Config>(File.ReadAllText(state)):new Config();
  custom=ParseCustom(json.Serialize(cfg.Custom??new Dictionary<string,object>()),new List<string>());C<CheckBox>("Alt").IsChecked=cfg.Alt;api=cfg.Api;for(int i=0;i<9;i++)boxes[i].IsChecked=i!=0&&cfg.Toggles[i];
  C<CheckBox>("CloseAfter").IsChecked=cfg.Close;
- if(File.Exists(xml)){var doc=ReadXml();fps.Text=Node(doc,"FramerateCap").InnerText;C<CheckBox>("Full").IsChecked=Node(doc,"Fullscreen").InnerText=="true";}
- else fps.Text="60";
+ settingsWarning=null;
+ try{if(File.Exists(xml)){var doc=ReadXml();fps.Text=Node(doc,"FramerateCap").InnerText;C<CheckBox>("Full").IsChecked=Node(doc,"Fullscreen").InnerText=="true";}
+ else fps.Text="60";}catch(InvalidDataException ex){settingsWarning=ex.Message;fps.Text="60";}
  Scan(cfg.Choice);Sync();
  }
  static void Write(string file,byte[] bytes){
@@ -206,11 +263,12 @@ public partial class Five {
  static string FlagPath(string file){return P.Combine(P.GetDirectoryName(file),"ClientSettings","ClientAppSettings.json");}
  static void ApplyTo(string f){
  int cap;if(!int.TryParse(fps.Text,out cap)||cap<1||cap>5000)throw new Exception("Enter a whole FPS target from 1 to 5000.");
- var doc=ReadXml();var updated=json.Deserialize<Config>(json.Serialize(cfg));
+ if(!File.Exists(xml))throw new Exception("Open Roblox once, then close it to initialise Player settings.");
+ var source=ReadPlayerSettings(xml);var updated=json.Deserialize<Config>(json.Serialize(cfg));
  updated.Alt=C<CheckBox>("Alt").IsChecked==true;updated.Api=api;updated.Toggles=boxes.Select(b=>b.IsChecked==true).ToArray();updated.Close=C<CheckBox>("CloseAfter").IsChecked==true;updated.Choice=choice;
- Node(doc,"FramerateCap").InnerText=cap.ToString();Node(doc,"Fullscreen").InnerText=C<CheckBox>("Full").IsChecked==true?"true":"false";
+ var edits=new Dictionary<string,string>{{"FramerateCap",cap.ToString()},{"Fullscreen",C<CheckBox>("Full").IsChecked==true?"true":"false"}};
  // Consume only an explicit request. Old profiles stored the level switch permanently.
- if(updated.Toggles[0])Node(doc,"SavedQualityLevel").InnerText="1";
+ if(updated.Toggles[0])edits["SavedQualityLevel"]="1";
  updated.Toggles[0]=false;
  updated.Quality=null;updated.Custom=new Dictionary<string,object>(custom);
  string file=FlagPath(f);
@@ -222,7 +280,8 @@ public partial class Five {
  foreach(var item in Flags()){orig[item.Key]=d.ContainsKey(item.Key)?d[item.Key]:null;d[item.Key]=item.Value;}
  updated.Originals[file]=orig;
  var changes=new Dictionary<string,byte[]>();
- using(var ms=new MemoryStream()){doc.Save(ms);changes[xml]=ms.ToArray();}
+ changes[xml]=PatchPlayer(source,edits);
+ if(!source.SequenceEqual(ReadPlayerSettings(xml)))throw new IOException("Roblox settings changed. Try again.");
  if(d.Count!=0||File.Exists(file))changes[file]=Bytes(json.Serialize(d));
  changes[state]=Bytes(json.Serialize(updated));
  foreach(string key in changes.Keys.ToArray()){var bytes=Before(key);if(bytes!=null&&bytes.SequenceEqual(changes[key]))changes.Remove(key);}
@@ -243,6 +302,11 @@ public partial class Five {
  }
  static void Restore(string dir,string[] files){
  if(files.Any(f=>f!=state&&f!=xml&&(!P.IsPathRooted(f)||!f.EndsWith(@"\ClientSettings\ClientAppSettings.json"))))throw new Exception("Invalid backup.");
+ if(files.Contains(xml)){
+ string saved=P.Combine(dir,P.GetFileName(xml));
+ ParsePlayer(SettingsText(ReadPlayerSettings(saved)));
+ if(File.Exists(xml)&&new FileInfo(xml).Length>SettingsLimit)throw new InvalidDataException("Move the oversized Roblox settings file to a safe folder before restoring.");
+ }
   var pending=files.ToDictionary(f=>f,f=>Before(P.Combine(dir,P.GetFileName(f))));
  byte[] previous;
  if(pending.TryGetValue(state,out previous)&&previous!=null){
@@ -314,11 +378,20 @@ public partial class Five {
  Click("Allow",()=>Process.Start("https://devforum.roblox.com/t/3966569"));
  Click("Install",()=>Process.Start("https://www.roblox.com/download"));
  Click("Apply",()=>Run(false));Click("Launch",()=>Run(true));Click("Undo",Undo);
- Load();SetupAutoPlayer();SetupBrowser();SetupOverlay();SetupVisibility();SetupUpdates();Page(0);Tell(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes.");
+ Load();SetupAutoPlayer();SetupBrowser();SetupOverlay();SetupVisibility();SetupUpdates();Page(0);Tell(settingsWarning??(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes."));
  }
 #if TEST
  static void Test(){
  var original=xml;root=P.Combine(Environment.CurrentDirectory,"test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);xml=P.Combine(root,"settings.xml");File.Copy(original,xml);
+ string sample="\uFEFF<roblox>\r\n<Properties><string name=\"CompletedTutorials\">&#195;&#131;&#194;&#130;</string>\r\n<int name=\"FramerateCap\">60</int><bool name=\"Fullscreen\">false</bool></Properties></roblox>";
+ var payload=Bytes(sample);
+ for(int i=0;i<50;i++)payload=PatchPlayer(payload,new Dictionary<string,string>{{"FramerateCap",i%2==0?"5000":"60"},{"Fullscreen",i%2==0?"true":"false"}});
+ if(!payload.SequenceEqual(Bytes(sample)))throw new Exception("Settings bytes changed");
+ try{ParsePlayer("<roblox>&#19");throw new Exception("Accepted incomplete settings");}catch(InvalidDataException){}
+ var large=P.Combine(root,"oversized");
+ using(var temp=File.Create(large))temp.SetLength(SettingsLimit+1);
+ try{ReadPlayerSettings(large);throw new Exception("Accepted oversized settings");}catch(InvalidDataException){}
+ Console.WriteLine("50 lossless settings edits, incomplete XML and size checks passed.");
  Init();Console.WriteLine("Found "+(paths.Count-2)+" builds. "+Target());Verify(Target());Console.WriteLine("Signature verified.");
  var result=json.Deserialize<Dictionary<string,string>>(Environment.GetEnvironmentVariable("FIVE_FIXTURE")??LiveData());liveId=result["clientVersionUpload"];liveVer=result["version"];Scan("LIVE");Console.WriteLine("LIVE: "+liveVer+" => "+Target());if(Target()==null)throw new Exception("LIVE matching failed");
  win.Measure(new Size(960,716));win.Arrange(new Rect(0,0,960,716));win.UpdateLayout();
