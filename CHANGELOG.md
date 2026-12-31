@@ -1,5 +1,10 @@
 # Updates
 
+## 2027-01-01 · FiveStrap v1.6.11
+
+- Discord now counts elapsed Spotify time continuously on Windows and Mac. Track duration stays next to the artist.
+- Resynchronise after a seek or track change. Clear the music timer while paused and keep the Roblox game visible.
+
 ## 2027-01-01 · FiveStrap v1.6.10
 
 - Added optional Discord Rich Presence to Windows and Mac Settings with the Roblox game name, icon, public game page and FiveStrap GitHub buttons.

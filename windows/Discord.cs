@@ -18,11 +18,12 @@ public partial class Five {
  static string PresenceFile {get{return PPath("discord.txt");}}
  static string PPath(string name){return System.IO.Path.Combine(root,name);}
  static bool Sharing {get{return !String.IsNullOrEmpty(presenceId);}}
- static readonly DispatcherTimer presenceTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(4)};
+ static readonly DispatcherTimer presenceTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
  static bool rpcBusy;
  static int rpcGeneration;
  static DiscordLink rpc;
- static DateTime nextSend;
+ static DateTime nextSend,heartbeat;
+ static PresenceSong lastSong;
  static string sent,gameId,gameName,gameArt,gameUrl;
  static DateTime retryArt;
  static readonly Regex gameEvent=new Regex(@"\[FLog::Output\]\s*! Joining game '[^'\r\n]+' place ([0-9]{1,20})\b|\[FLog::(?:Network|SingleSurfaceApp)\].*(?:Disconnect reason received|leaveUGCGameInternal|returnToLuaApp)",RegexOptions.CultureInvariant);
@@ -72,10 +73,24 @@ public partial class Five {
   if(value.Length<=limit)return value;
   return value.Substring(0,limit-(Char.IsHighSurrogate(value[limit-2])?2:1))+"…";
  }
- static string Listening(string title,string artist,double pos,double total){
-  return "Listening to "+ShortText(title,47)+" — "+ShortText(artist,36)+(total>0?" ("+Stamp(Math.Min(pos,total))+" / "+Stamp(total)+")":"");
+ sealed class PresenceSong{
+  public string Label;
+  public long Start;
  }
- static async Task<string> DiscordSong(){
+ static PresenceSong Listening(string title,string artist,double pos,double total,long now){
+  string label="Listening to "+ShortText(title,47)+" — "+ShortText(artist,36);
+  var music=new PresenceSong{Label=label};
+  if(total>0){
+   music.Label+=" ("+Stamp(total)+")";
+   if(pos<total)music.Start=now-(long)Math.Max(0,pos);
+  }
+  return music;
+ }
+ static bool SameSong(PresenceSong a,PresenceSong b){
+  if(a==null||b==null)return a==b;
+  return a.Label==b.Label&&Math.Abs(a.Start-b.Start)<=1;
+ }
+ static async Task<PresenceSong> DiscordSong(){
   try{
    var session=await Spotify();
    if(session==null)return null;
@@ -84,16 +99,19 @@ public partial class Five {
    if(info.PlaybackStatus!=GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing||String.IsNullOrWhiteSpace(props.Title))return null;
    var t=session.GetTimelineProperties();
    double age=(DateTimeOffset.UtcNow-t.LastUpdatedTime).TotalSeconds,total=(t.EndTime-t.StartTime).TotalSeconds;
-   return Listening(props.Title,props.Artist,(t.Position-t.StartTime).TotalSeconds+(age>0&&age<Math.Max(600,total)?age*(info.PlaybackRate??1):0),total);
+   return Listening(props.Title,props.Artist,(t.Position-t.StartTime).TotalSeconds+(age>0&&age<Math.Max(600,total)?age*(info.PlaybackRate??1):0),total,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
   }catch{return null;}
  }
- static object Card(string name,string url,string image,string music){
+ static object Card(string name,string url,string image,PresenceSong music){
   var card=new Dictionary<string,object>{
    {"details","Playing "+ShortText(name,104)+" With FiveStrap"},
    {"buttons",new[]{new{label="Open Roblox game",url=url},new{label="FiveStrap on GitHub",url="https://github.com/nzrolla/FiveStrap"}}}
   };
   if(image!=null)card["assets"]=new{large_image=image,large_text=ShortText(name,120)};
-  if(music!=null)card["state"]=ShortText(music,128);
+  if(music!=null){
+   card["state"]=ShortText(music.Label,128);
+   if(music.Start>0)card["timestamps"]=new{start=music.Start};
+  }
   return card;
  }
  sealed class DiscordLink:IDisposable{
@@ -154,16 +172,17 @@ public partial class Five {
     await Task.Run(()=>link.Connect(id));
     if(gen!=rpcGeneration){link.Dispose();return;}
    }
-   PresenceStatus("Reading game details…");
+   if(sent!=place)PresenceStatus("Reading game details…");
    await Task.Run(()=>ResolveGame(place));
    if(gen!=rpcGeneration)return;
    var track=DiscordSong();
-   string songLine=await Task.WhenAny(track,Task.Delay(2500))==track?await track:null;
+   var songLine=await Task.WhenAny(track,Task.Delay(2500))==track?await track:null;
+   if(sent==place&&SameSong(songLine,lastSong)&&DateTime.UtcNow<heartbeat)return;
    if(gen!=rpcGeneration||place!=await Task.Run((Func<string>)FindPlace)||gen!=rpcGeneration)return;
    var active=rpc;var card=Card(gameName,gameUrl,gameArt,songLine);
    await Task.Run(()=>active.Publish(card));
    if(gen!=rpcGeneration)return;
-   sent=place;nextSend=DateTime.UtcNow.AddSeconds(15);
+   sent=place;lastSong=songLine;nextSend=DateTime.UtcNow.AddSeconds(4);heartbeat=DateTime.UtcNow.AddSeconds(30);
    PresenceStatus("Sharing "+gameName);
   }catch(Exception ex){
    if(gen==rpcGeneration){bool connected=rpc!=null&&C<TextBlock>("DiscordState").Text.StartsWith("Reading");DropPresence();
@@ -173,8 +192,14 @@ public partial class Five {
 #if TEST
  static void TestPresence(){
   if(LastPlace("[FLog::Output] ! Joining game 'private' place 1818 at example","")!="1818"||LastPlace("[FLog::Network] Disconnect reason received: 1","1818")!="")throw new Exception("Game log detection");
-  string card=json.Serialize(Card("Crossroads","https://www.roblox.com/games/1818","https://tr.rbxcdn.com/test",Listening("Track","Artist",65,190)));
-  if(!card.Contains("Playing Crossroads With FiveStrap")||!card.Contains("1:05 / 3:10")||!card.Contains("github.com/nzrolla/FiveStrap")||!card.Contains("large_image")||json.Serialize(Card("Test","url",null,null)).Contains("state"))throw new Exception("Activity mismatch");
+  string card=json.Serialize(Card("Crossroads","https://www.roblox.com/games/1818","https://tr.rbxcdn.com/test",Listening("Track","Artist",65,190,1700000065)));
+  if(!card.Contains("Playing Crossroads With FiveStrap")||!card.Contains("Artist (3:10)")||!card.Contains("\"start\":1700000000")||!card.Contains("github.com/nzrolla/FiveStrap")||!card.Contains("large_image")||json.Serialize(Card("Test","url",null,null)).Contains("state"))throw new Exception("Activity mismatch");
+  var originalSong=Listening("Track","Artist",65,190,1700000065);
+  if(!SameSong(originalSong,Listening("Track","Artist",75,190,1700000075))||
+     SameSong(originalSong,Listening("Track","Artist",20,190,1700000075))||
+     SameSong(originalSong,Listening("Next","Artist",75,190,1700000075))||
+     SameSong(originalSong,null)||json.Serialize(Card("Test","url",null,null)).Contains("timestamps"))
+    throw new Exception("Live Spotify timer mismatch");
   Console.WriteLine("Game detection, disconnect, presence and Spotify timing passed.");
  }
 #endif

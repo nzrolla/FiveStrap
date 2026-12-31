@@ -159,8 +159,12 @@ static void spotify(NSString *action){
  if([message webView]!=mainView)return;
  if(smokeMode){
  discordGame=@"Crossroads";discordPage=@"https://www.roblox.com/games/1818";discordIcon=@"https://tr.rbxcdn.com/test";
- NSDictionary *card=discordCard(@[@"Track",@"Artist",@"65",@"190000",@"true"]);
- if(![card[@"state"]containsString:@"1:05 / 3:10"]||[card[@"buttons"]count]!=2||![placeInLog(@"[FLog::Output] ! Joining game 'x' place 1818 at example",nil)isEqual:@"1818"]||placeInLog(@"[FLog::Network] Disconnect reason received: 1",@"1818"))exit(57);
+ NSDictionary *card=discordCard(@[@"Track",@"Artist",@"65",@"190000",@"true"],1700000065);
+ if([card[@"timestamps"][@"start"]longLongValue]!=1700000000||
+    !sameMusic(card,discordCard(@[@"Track",@"Artist",@"75",@"190000",@"true"],1700000075))||
+    sameMusic(card,discordCard(@[@"Track",@"Artist",@"15",@"190000",@"true"],1700000075))||
+    sameMusic(card,discordCard(nil,1700000075))||discordCard(@[@"Track",@"Artist",@"65",@"190000",@"false"],1700000065)[@"timestamps"])exit(58);
+ if(![card[@"state"]containsString:@"Artist (3:10)"]||[card[@"buttons"]count]!=2||![placeInLog(@"[FLog::Output] ! Joining game 'x' place 1818 at example",nil)isEqual:@"1818"]||placeInLog(@"[FLog::Network] Disconnect reason received: 1",@"1818"))exit(57);
  if([op isEqualToString:@"load"])deliverWebMessage(mainView,@{@"load":@{@"xml":@"<roblox><Item class=\"UserGameSettings\"><Properties><bool name=\"Fullscreen\">false</bool></Properties></Item></roblox>"},@"version":@"Test",@"player":@"Test",@"undo":@NO});
  if([op isEqualToString:@"loaded"]){
   [mainView evaluateJavaScript:@"FS.field(FS.apply(old,{...values(),fps:144,options:[0]}).xml,'FramerateCap')==='144' && $('fps').value==='60' && !!$('meter') && !!$('discord') && FS.inspect(FS.replay(FS.apply(old,{...values(),fps:30,options:[0]}))).includes('Player file 30 · Preferences 2/2')" completionHandler:^(id value,NSError *error){

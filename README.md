@@ -65,7 +65,7 @@ Enter a whole number from 1 to 5,000 or drag the slider. Common frame rates have
 
 Turn on **Discord Rich Presence** in Settings with Discord desktop open. Leave FiveStrap running or minimised. Enable activity sharing in Discord if friends cannot see your game. Only other viewers see the buttons.
 
-This is off by default. While enabled, FiveStrap reads local Roblox Player join events, looks up public game information on Roblox and sends Discord the experience name, icon, public game page and FiveStrap GitHub link. The card never includes launch tickets or private server links. While Spotify desktop plays, the second line shows the track, artist and elapsed / total time, refreshed about every 16 seconds even with the overlay hidden. Mac may request Automation access for Spotify.
+This is off by default. While enabled, FiveStrap reads local Roblox Player join events, looks up public game information on Roblox and sends Discord the experience name, icon, public game page and FiveStrap GitHub link. The card never includes launch tickets or private server links. While Spotify desktop plays, the second line shows the track, artist and duration. Discord’s elapsed timer advances from the playback position even with the overlay hidden. FiveStrap checks for changes about every two seconds and allows at least four seconds between song updates. Pausing removes the song and timer until playback resumes. Mac may request Automation access for Spotify.
 
 Leaving the game, quitting FiveStrap or switching off the setting disconnects the presence. Game detection depends on Player log availability and format.
 

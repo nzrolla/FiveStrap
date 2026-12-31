@@ -10,7 +10,8 @@ static atomic_int discordEpoch;
 static BOOL discordOn,discordBusy;
 static NSString *discordPlace,*discordFile,*discordIcon,*discordGame,*discordPage,*discordLast;
 static unsigned long long discordOffset;
-static NSTimeInterval discordNext,discordRetry;
+static NSTimeInterval discordNext,discordRetry,discordHeartbeat;
+static NSDictionary *lastCard;
 static void discordStatus(NSString *text){
  deliverWebMessage(mainView,@{@"discord":@(discordOn),@"discordStatus":text});
 }
@@ -142,16 +143,22 @@ static NSString *discordTrim(NSString *text,NSUInteger max){
  return [[text substringToIndex:r.location]stringByAppendingString:@"…"];
 }
 static NSString *discordTime(int n){return [NSString stringWithFormat:@"%d:%02d",n/60,n%60];}
-static NSDictionary *discordCard(NSArray *song){
+static NSDictionary *discordCard(NSArray *song,long long now){
  NSMutableDictionary *card=[@{@"details":[NSString stringWithFormat:@"Playing %@ With FiveStrap",discordTrim(discordGame,104)],
  @"buttons":@[@{@"label":@"Open Roblox game",@"url":discordPage},@{@"label":@"FiveStrap on GitHub",@"url":@"https://github.com/nzrolla/FiveStrap"}]}mutableCopy];
  if(discordIcon)card[@"assets"]=@{@"large_image":discordIcon,@"large_text":discordTrim(discordGame,120)};
  if(song.count>=5&&[song[4]boolValue]&&[song[0]length]){
   int duration=[song[3]intValue]/1000,pos=MAX(0,MIN(duration,[song[2]intValue]));
-  NSString *progress=duration>0?[NSString stringWithFormat:@" (%@ / %@)",discordTime(pos),discordTime(duration)]:@"";
+  NSString *progress=duration>0?[NSString stringWithFormat:@" (%@)",discordTime(duration)]:@"";
+  if(pos<duration)card[@"timestamps"]=@{@"start":@(now-pos)};
   card[@"state"]=discordTrim([NSString stringWithFormat:@"Listening to %@ — %@%@",discordTrim(song[0],47),discordTrim(song[1],36),progress],128);
  }
  return card;
+}
+static BOOL sameMusic(NSDictionary *a,NSDictionary *b){
+ NSString *label=a[@"state"];
+ if(!label||!b[@"state"])return label==b[@"state"];
+ return [label isEqual:b[@"state"]]&&llabs([a[@"timestamps"][@"start"]longLongValue]-[b[@"timestamps"][@"start"]longLongValue])<=1;
 }
 static NSString *discordUpdate(NSDate *start,int epoch){
  NSString *place=discordReadPlace(start);
@@ -165,11 +172,16 @@ static NSString *discordUpdate(NSDate *start,int epoch){
   if(epoch==atomic_load(&discordEpoch)&&playerRunning()){active=YES;spotify(@"read");track=discordSong;}
  });
  if(!active||![place isEqual:discordReadPlace(start)]||epoch!=atomic_load(&discordEpoch)){discordDrop();return nil;}
+ NSDictionary *card=discordCard(track,(long long)NSDate.date.timeIntervalSince1970);
+ if(discordLast&&sameMusic(card,lastCard)&&NSDate.timeIntervalSinceReferenceDate<discordHeartbeat){
+  discordNext=NSDate.timeIntervalSinceReferenceDate+1.5;
+  return nil;
+ }
  NSString *nonce=NSUUID.UUID.UUIDString;
- if(!discordRequest(@{@"cmd":@"SET_ACTIVITY",@"nonce":nonce,@"args":@{@"pid":@(getpid()),@"activity":discordCard(track)}},nonce)){
+ if(!discordRequest(@{@"cmd":@"SET_ACTIVITY",@"nonce":nonce,@"args":@{@"pid":@(getpid()),@"activity":card}},nonce)){
   discordDrop();return @"Discord rejected the activity · retrying";
  }
- discordNext=NSDate.timeIntervalSinceReferenceDate+15;discordLast=place;
+ lastCard=card;discordHeartbeat=NSDate.timeIntervalSinceReferenceDate+30;discordNext=NSDate.timeIntervalSinceReferenceDate+3.5;discordLast=place;
  return [@"Sharing " stringByAppendingString:discordGame];
 }
 static void discordTick(void){
