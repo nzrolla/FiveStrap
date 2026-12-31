@@ -395,7 +395,14 @@ public partial class Five {
  using(var temp=File.Create(large))temp.SetLength(SettingsLimit+1);
  try{ReadPlayerSettings(large);throw new Exception("Accepted oversized settings");}catch(InvalidDataException){}
  Console.WriteLine("50 lossless settings edits, incomplete XML and size checks passed.");
- Init();Console.WriteLine("Found "+(paths.Count-2)+" builds. "+Target());Verify(Target());Console.WriteLine("Signature verified.");
+ Write(PresenceFile,Bytes(DiscordApp));
+ Init();
+ if(!Sharing||!presenceTimer.IsEnabled||rpcBusy)throw new Exception("Presence must wait for the UI dispatcher");
+ C<CheckBox>("DiscordOn").IsChecked=false;
+ C<CheckBox>("DiscordOn").RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+ if(Sharing||presenceTimer.IsEnabled)throw new Exception("Presence did not stop");
+ Console.WriteLine("Saved Discord preference waits for dispatcher startup.");
+ Console.WriteLine("Found "+(paths.Count-2)+" builds. "+Target());Verify(Target());Console.WriteLine("Signature verified.");
  var result=json.Deserialize<Dictionary<string,string>>(Environment.GetEnvironmentVariable("FIVE_FIXTURE")??LiveData());liveId=result["clientVersionUpload"];liveVer=result["version"];Scan("LIVE");Console.WriteLine("LIVE: "+liveVer+" => "+Target());if(Target()==null)throw new Exception("LIVE matching failed");
  win.Measure(new Size(960,716));win.Arrange(new Rect(0,0,960,716));win.UpdateLayout();
  for(int i=0;i<3;i++){Page(i);var view=(FrameworkElement)win.Content;view.Measure(new Size(940,670));view.Arrange(new Rect(0,0,940,670));view.UpdateLayout();var b=new RenderTargetBitmap(940,670,96,96,PixelFormats.Pbgra32);b.Render(view);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(b));using(var s=File.Create("preview"+i+".png"))enc.Save(s);}

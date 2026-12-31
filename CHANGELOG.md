@@ -2,6 +2,7 @@
 
 ## 2027-01-01 · FiveStrap v1.6.13
 
+- Fixed a Windows startup crash with Discord Rich Presence enabled by waiting for the window dispatcher before polling.
 - Windows now cleans up abandoned FiveStrap frame tracing sessions when the FPS reader starts. This fixes a dash or zero reading when stale sessions block Direct3D events.
 - Added a launcher message if the counter cannot find frames. The Mac counter is unchanged.
 

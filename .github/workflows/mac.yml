@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +22,7 @@ jobs:
       - name: Build universal application
         run: bash macOS/build.sh
       - name: Open launcher and music views with sample settings
+        timeout-minutes: 2
         run: FIVESTRAP_SMOKE=1 build/FiveStrap.app/Contents/MacOS/FiveStrap
       - name: Verify the official Mac Player without launching it
         run: |

@@ -227,7 +227,12 @@ public partial class Five {
   box.IsChecked=File.Exists(PresenceFile)&&File.ReadAllText(PresenceFile)==DiscordApp;
   Action change=delegate{
    DropPresence();presenceTimer.Stop();presenceId=null;
-   if(box.IsChecked==true){presenceId=DiscordApp;PresenceStatus("Waiting for a Roblox game");if(!browserRelay){presenceTimer.Start();RefreshPresence();}}
+   if(box.IsChecked==true){presenceId=DiscordApp;PresenceStatus("Waiting for a Roblox game");if(!browserRelay){
+    // Init runs before Application.Run installs the WPF synchronization context.
+    // The first dispatcher tick starts the async poll on the UI thread.
+    presenceTimer.Start();
+    if(win.IsLoaded)RefreshPresence();
+   }}
    else PresenceStatus("Share game, Spotify track and progress");
    C<CheckBox>("CloseAfter").Content=HasOverlay?"Minimise FiveStrap after launch":"Close FiveStrap after launch";
   };
