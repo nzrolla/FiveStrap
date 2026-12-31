@@ -1,5 +1,10 @@
 # Updates
 
+## 2027-01-01 · FiveStrap v1.6.13
+
+- Windows now cleans up abandoned FiveStrap frame tracing sessions when the FPS reader starts. This fixes a dash or zero reading when stale sessions block Direct3D events.
+- Added a launcher message if the counter cannot find frames. The Mac counter is unchanged.
+
 ## 2027-01-01 · FiveStrap v1.6.12
 
 - Show a native Discord Listening progress bar for timed Spotify tracks while retaining Roblox game details. The song line now shows only the title and artist.

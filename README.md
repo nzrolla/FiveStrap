@@ -15,7 +15,7 @@ Set-Location windows
 
 The build writes one reusable `FiveStrap.exe` in the windows directory. Close the running launcher before replacing it. Choose an installed Player, quit Roblox, then select **Apply** or **Launch Roblox**. Open **Graphics → Custom FastFlags** to paste a JSON object. The lowest preset sets level 1 once and keeps the in-game slider adjustable. Some individual effects stay overridden until cleared.
 
-Right-click an overlay to hide it. With Roblox focused, press Ctrl + Shift + F7 for Spotify, F8 for the FPS counter or F9 for both. The Windows counter measures Direct3D frame submissions and may need administrator approval. Spotify controls use Windows media sessions.
+Right-click an overlay to hide it. With Roblox focused, press Ctrl + Shift + F7 for Spotify, F8 for the FPS counter or F9 for both. The Windows counter measures Direct3D frame submissions and may need administrator approval. When the FPS reader starts it cleans up abandoned FiveStrap traces. If the reading stays blank, select D3D11, relaunch Roblox and toggle the counter. Spotify controls use Windows media sessions.
 
 ## macOS beta
 

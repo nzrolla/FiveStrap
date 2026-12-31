@@ -20,6 +20,7 @@ sealed class FrameReader : IDisposable {
  [DllImport("advapi32.dll")]static extern ulong OpenTraceW(IntPtr trace);
  [DllImport("advapi32.dll")]static extern uint ProcessTrace(ulong[] handles,uint n,IntPtr start,IntPtr end);
  [DllImport("advapi32.dll")]static extern uint CloseTrace(ulong h);
+ [DllImport("advapi32.dll",ExactSpelling=true)]static extern uint QueryAllTracesW([In] IntPtr[] properties,uint count,out uint found);
  delegate void Handler(IntPtr record);
  Handler callback; IntPtr props,log,name;
  ulong session,handle=ulong.MaxValue;
@@ -30,7 +31,50 @@ sealed class FrameReader : IDisposable {
  readonly Dictionary<long,Queue<long>> streams=new Dictionary<long,Queue<long>>();
  static IntPtr Buffer(int size){var p=Marshal.AllocHGlobal(size);Marshal.Copy(new byte[size],0,p,size);return p;}
  public void Target(int pid){lock(streams){if(pid!=target){streams.Clear();target=pid;}}}
+ // ETW sessions can outlive the process when Windows or an updater kills it.
+ // Do not take over a live reader, including another user's launcher.
+ internal static bool Abandoned(string logger){
+ const string prefix="FiveStrap-";
+ int pid;
+ if(!logger.StartsWith(prefix,StringComparison.Ordinal)||
+    !int.TryParse(logger.Substring(prefix.Length),out pid)||pid<=0||logger!=prefix+pid)return false;
+ try{using(var owner=Process.GetProcessById(pid)){return false;}}
+ catch(ArgumentException){return true;}
+ catch(SystemException){return false;}
+ }
+ internal static void ReapAbandoned(){
+ // x64 EVENT_TRACE_PROPERTIES plus room for both ETW names.
+ const int size=4224;
+ var list=new IntPtr[128];
+ var block=Buffer(size*list.Length);
+ try{
+ for(int i=0;i<list.Length;i++){
+ var p=list[i]=IntPtr.Add(block,i*size);
+ Marshal.WriteInt32(p,0,size);
+ Marshal.WriteInt32(p,116,120);
+ Marshal.WriteInt32(p,112,2168);
+ }
+ uint count;
+ uint rc=QueryAllTracesW(list,(uint)list.Length,out count);
+ if(rc!=0&&rc!=234)return;
+ for(int i=0;i<list.Length&&i<count;i++){
+ var p=list[i];
+ // Windows can add high mode flags (e.g. 0x400000) to our real-time session.
+ if(Marshal.ReadInt32(p,48)!=16||(Marshal.ReadInt32(p,64)&0xffff)!=0x100||Marshal.ReadInt32(p,68)!=1)continue;
+ int at=Marshal.ReadInt32(p,116);
+ if(at<120||at>size-48)continue;
+ var name=Marshal.PtrToStringUni(IntPtr.Add(p,at),24).Split('\0')[0];
+ if(!Abandoned(name))continue;
+ var stop=Buffer(size);
+ try{
+ Marshal.WriteInt32(stop,0,size);
+ ControlTraceW(0,name,stop,1);
+ }finally{Marshal.FreeHGlobal(stop);}
+ }
+ }finally{Marshal.FreeHGlobal(block);}
+ }
  public uint Start(){
+ ReapAbandoned();
  props=Buffer(1024);
  // x64 EVENT_TRACE_PROPERTIES: QPC clock, traced GUID, real-time delivery.
  Marshal.WriteInt32(props,0,1024);Marshal.WriteInt32(props,40,1);Marshal.WriteInt32(props,44,0x20000);
@@ -81,6 +125,7 @@ public partial class Five{
  static DispatcherTimer fpsTimer;
  static Process helper;static MemoryMappedFile shared;static MemoryMappedViewAccessor channel;
  static FrameReader localFrames;
+ static DateTime waitingSince;static bool warnedFrames;
  static int lastPid;static bool moving;static Point offset,origin;static double spanX,spanY;
  static bool HasOverlay{get{return prefs.Enabled||prefs.Counter||Sharing;}}
  static bool IsPlayer(int id){try{using(var p=Process.GetProcessById(id))return p.ProcessName.Equals("RobloxPlayerBeta",StringComparison.OrdinalIgnoreCase);}catch{return false;}}
@@ -131,6 +176,8 @@ public partial class Five{
  if(copy.Fx!=.35||copy.Fy!=.62)throw new Exception("Frame position not saved");
  C<Button>("ResetMeter").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
  if(prefs.Fx!=-1||prefs.Fy!=-1)throw new Exception("Reset failed");
+ if(FrameReader.Abandoned("FiveStrap-"+Process.GetCurrentProcess().Id)||FrameReader.Abandoned("Other-2147483647")||
+    FrameReader.Abandoned("FiveStrap-0")||FrameReader.Abandoned("FiveStrap-12-extra")||!FrameReader.Abandoned("FiveStrap-2147483647"))throw new Exception("Unsafe trace cleanup");
  var test=new FrameReader();test.Target(77);long now=Stopwatch.GetTimestamp();
  for(int i=0;i<=144;i++){test.Add(77,1,now-Stopwatch.Frequency+i*Stopwatch.Frequency/144);test.Add(98,2,now);}
  if(test.Read()!=144)throw new Exception("FPS sample inaccurate");
@@ -192,8 +239,13 @@ public partial class Five{
  counter.Top=origin.Y+(prefs.Fy<0?Math.Min(16,spanY):Math.Min(1,prefs.Fy)*spanY);
  }
  if(channel!=null)channel.Write(0,pid);else localFrames.Target(pid);
- int value=lastPid==pid?(channel==null?localFrames.Read():channel.ReadInt32(4)):0;lastPid=pid;
- number.Text=value==0?"—":value.ToString();
+ int value=lastPid==pid?(channel==null?localFrames.Read():channel.ReadInt32(4)):0;
+ if(pid!=lastPid||value>0){waitingSince=DateTime.UtcNow;warnedFrames=false;}
+ if(value==0&&!warnedFrames&&DateTime.UtcNow-waitingSince>TimeSpan.FromSeconds(6)){
+ warnedFrames=true;
+ Tell("No frames detected. Use D3D11 and toggle the FPS counter to retry.");
+ }
+ lastPid=pid;number.Text=value==0?"—":value.ToString();
  if(!counter.IsVisible){counter.Show();Reveal((FrameworkElement)counter.Content,4);}
  }
 }
