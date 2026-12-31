@@ -19,7 +19,7 @@ using System.Runtime.InteropServices;
 using P=System.IO.Path;
 using Path=System.Windows.Shapes.Path;
 [assembly:AssemblyTitle("FiveStrap")]
-[assembly:AssemblyVersion("1.6.9.0")]
+[assembly:AssemblyVersion("1.6.10.0")]
 public class Config {
  public string Choice="Newest"; public int Api; public bool Close,Alt;
  public bool[] Toggles=new bool[9];
@@ -378,11 +378,14 @@ public partial class Five {
  Click("Allow",()=>Process.Start("https://devforum.roblox.com/t/3966569"));
  Click("Install",()=>Process.Start("https://www.roblox.com/download"));
  Click("Apply",()=>Run(false));Click("Launch",()=>Run(true));Click("Undo",Undo);
- Load();SetupAutoPlayer();SetupBrowser();SetupOverlay();SetupVisibility();SetupUpdates();Page(0);Tell(settingsWarning??(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes."));
+ Load();SetupAutoPlayer();SetupBrowser();SetupOverlay();SetupVisibility();SetupDiscord();SetupUpdates();Page(0);Tell(settingsWarning??(Process.GetProcessesByName("RobloxPlayerBeta").Length==0?"Ready. Apply or launch to save your changes.":"Roblox is open. Close Player before applying changes."));
  }
 #if TEST
  static void Test(){
  var original=xml;root=P.Combine(Environment.CurrentDirectory,"test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);xml=P.Combine(root,"settings.xml");File.Copy(original,xml);
+ // Ensure the first Apply changes XML so Undo spans the simulated manual edit.
+ var seed=PatchPlayer(Before(xml),new Dictionary<string,string>{{"FramerateCap","144"}});
+ Write(xml,seed);
  string sample="\uFEFF<roblox>\r\n<Properties><string name=\"CompletedTutorials\">&#195;&#131;&#194;&#130;</string>\r\n<int name=\"FramerateCap\">60</int><bool name=\"Fullscreen\">false</bool></Properties></roblox>";
  var payload=Bytes(sample);
  for(int i=0;i<50;i++)payload=PatchPlayer(payload,new Dictionary<string,string>{{"FramerateCap",i%2==0?"5000":"60"},{"Fullscreen",i%2==0?"true":"false"}});
@@ -397,7 +400,7 @@ public partial class Five {
  win.Measure(new Size(960,716));win.Arrange(new Rect(0,0,960,716));win.UpdateLayout();
  for(int i=0;i<3;i++){Page(i);var view=(FrameworkElement)win.Content;view.Measure(new Size(940,670));view.Arrange(new Rect(0,0,940,670));view.UpdateLayout();var b=new RenderTargetBitmap(940,670,96,96,PixelFormats.Pbgra32);b.Render(view);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(b));using(var s=File.Create("preview"+i+".png"))enc.Save(s);}
  Preset(2);api=2;C<CheckBox>("Alt").IsChecked=true;if(Flags().Count!=17)throw new Exception("Flag coverage");C<CheckBox>("Alt").IsChecked=false;
- TestOverlay();MeterTest();TestVisibility();TestUpdates();TestBrowser();var exe=P.Combine(root,"RobloxPlayerBeta.exe");File.Copy(Assembly.GetExecutingAssembly().Location,exe);var file=FlagPath(exe);Write(file,Bytes("{\"Other\":1,\"FIntFRMMinGrassDistance\":12}"));
+ TestOverlay();MeterTest();TestVisibility();TestUpdates();TestBrowser();TestPresence();var exe=P.Combine(root,"RobloxPlayerBeta.exe");File.Copy(Assembly.GetExecutingAssembly().Location,exe);var file=FlagPath(exe);Write(file,Bytes("{\"Other\":1,\"FIntFRMMinGrassDistance\":12}"));
  for(int n=1;n<=5000;n++)if(CapAt(CapPosition(n))!=n)throw new Exception("FPS slider mismatch");
  fps.Text="5001";bool rejected=false;try{ApplyTo(exe);}catch(Exception){rejected=true;}
  if(!rejected)throw new Exception("Accepted invalid cap");
@@ -418,7 +421,7 @@ public partial class Five {
  Console.WriteLine("One-shot level, relaunch, legacy migration and manual quality preservation passed.");
  if(!File.ReadAllText(file).Contains(":12"))throw new Exception("Reset failed");TestCustom(exe,file);
  foreach(var dir in Directory.GetDirectories(P.Combine(root,"Backups")).OrderByDescending(x=>x))Restore(dir,json.Deserialize<string[]>(File.ReadAllText(P.Combine(dir,"files.json"))));
- if(!Before(original).SequenceEqual(Before(xml))||File.Exists(state)||!File.ReadAllText(file).Contains(":12"))throw new Exception("Undo failed");
+ if(!seed.SequenceEqual(Before(xml))||File.Exists(state)||!File.ReadAllText(file).Contains(":12"))throw new Exception("Undo failed");
  Console.WriteLine("Apply/reset/undo passed.");
  if(Environment.GetEnvironmentVariable("CHECK_WINDOW")=="yes"){
  win.ShowActivated=false;win.ShowInTaskbar=false;win.Opacity=0;win.Show();UpdateKeys(3);Console.WriteLine("Shortcut registration mask "+registered+" / 14");UpdateKeys(0);if(registered!=0)throw new Exception("Key cleanup");Editor();if(custom.Count!=2)throw new Exception("Dialog staging failed");
@@ -435,6 +438,11 @@ public partial class Five {
  [STAThread]static void Main(string[] args){
  if(args.Length>0&&args[0]=="--frames"){ReadFrames(args);return;}
 #if TEST
+ if(args.Length==1 && args[0]=="--check-presence"){
+  ResolveGame("1818");Console.WriteLine(gameName+" "+gameUrl+" "+gameArt);
+  if(DiscordApp.Length>0)using(var test=new DiscordLink()){test.Connect(DiscordApp);Console.WriteLine("Discord handshake passed.");}
+  return;
+ }
  if(args.Length==1 && args[0]=="--verify-update"){VerifyPublished();return;}
  Test();
 #else

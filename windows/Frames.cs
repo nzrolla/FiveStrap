@@ -82,7 +82,7 @@ public partial class Five{
  static Process helper;static MemoryMappedFile shared;static MemoryMappedViewAccessor channel;
  static FrameReader localFrames;
  static int lastPid;static bool moving;static Point offset,origin;static double spanX,spanY;
- static bool HasOverlay{get{return prefs.Enabled||prefs.Counter;}}
+ static bool HasOverlay{get{return prefs.Enabled||prefs.Counter||Sharing;}}
  static bool IsPlayer(int id){try{using(var p=Process.GetProcessById(id))return p.ProcessName.Equals("RobloxPlayerBeta",StringComparison.OrdinalIgnoreCase);}catch{return false;}}
  static void ReadFrames(string[] args){
  int parent;Guid key;

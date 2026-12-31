@@ -138,6 +138,12 @@
 <Grid Height="92" ClipToBounds="True" Background="#0C0D0F">
 <Image Name="SettingsArt" Width="940" Height="314" VerticalAlignment="Center" Stretch="Fill" Opacity=".47"/>
 <TextBlock Text="Settings" FontWeight="Bold" FontSize="29" VerticalAlignment="Center" Margin="32,0"/>
+<Border Style="{StaticResource section}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,30,0" Padding="16,6">
+<StackPanel Orientation="Horizontal">
+<Viewbox Width="30" Margin="0,0,16,0"><Path Fill="#8995FF" Data="M4,3 Q7,1 10,1 L11,3 Q14,2 17,3 L18,1 Q22,1 25,3 Q29,10 28,18 Q25,21 21,22 L19,19 L22,17 Q14,21 6,17 L9,19 L7,22 Q3,21 0,18 Q-1,11 4,3 M7,12 A2.4,3 0 1 0 12,12 A2.4,3 0 1 0 7,12 M16,12 A2.4,3 0 1 0 21,12 A2.4,3 0 1 0 16,12"/></Viewbox>
+<StackPanel Width="266"><CheckBox Name="DiscordOn" Content="Discord Rich Presence" ToolTip="Share the current game, icon and playing Spotify track with Discord."/>
+<TextBlock Name="DiscordState" Style="{StaticResource hint}" FontSize="12" Margin="0,0,4,4" TextTrimming="CharacterEllipsis"/></StackPanel>
+</StackPanel></Border>
 </Grid>
 <StackPanel Margin="30,17,30,0">
 <Border Style="{StaticResource section}" Padding="19,13,19,11">
@@ -170,7 +176,7 @@
 <DockPanel VerticalAlignment="Center">
 <Button Name="Launch" FontSize="16" RenderTransformOrigin=".5,.5" DockPanel.Dock="Right" Foreground="#180F09" Background="{StaticResource orange}" BorderBrush="#FF793B" Padding="25,13"><StackPanel Orientation="Horizontal"><Path Data="M0,0 L11,6.5 0,13Z" Fill="#19100A" VerticalAlignment="Center"/><TextBlock Text="Launch Roblox" FontWeight="SemiBold" Margin="11,0,0,0"/></StackPanel></Button>
 <Button Name="Apply" Padding="16,0" FontSize="15" DockPanel.Dock="Right" Margin="0,0,12,0" Width="122"><StackPanel Orientation="Horizontal"><Path Data="M1,7 L6,12 L15,2" Stroke="#F4F5F6" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/><TextBlock Text="Apply" Margin="9,0,0,0"/></StackPanel></Button>
-<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,30,0"><Border Background="#3A3C42" Width="1" Height="20" Margin="0,0,20,0"/><TextBlock FontFamily="Consolas" FontSize="13" Foreground="#969BA4" Text="v1.6.9" VerticalAlignment="Center"/></StackPanel>
+<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,30,0"><Border Background="#3A3C42" Width="1" Height="20" Margin="0,0,20,0"/><TextBlock FontFamily="Consolas" FontSize="13" Foreground="#969BA4" Text="v1.6.10" VerticalAlignment="Center"/></StackPanel>
 <Ellipse Width="7" Height="7" Fill="#FF8439" Margin="7,0,11,0"/>
 <TextBlock Name="Status" FontSize="13" Style="{StaticResource hint}" VerticalAlignment="Center" MaxHeight="60" TextTrimming="CharacterEllipsis" ToolTipService.InitialShowDelay="200"/>
 </DockPanel></Border>

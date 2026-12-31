@@ -61,6 +61,14 @@ FiveStrap counts complete ScreenCaptureKit frames for the Player window using ti
 
 Enter a whole number from 1 to 5,000 or drag the slider. Common frame rates have more space for fine adjustment. Roblox may clamp or ignore the requested limit.
 
+## Discord Rich Presence
+
+Turn on **Discord Rich Presence** in Settings with Discord desktop open. Leave FiveStrap running or minimised. Enable activity sharing in Discord if friends cannot see your game. Only other viewers see the buttons.
+
+This is off by default. While enabled, FiveStrap reads local Roblox Player join events, looks up public game information on Roblox and sends Discord the experience name, icon, public game page and FiveStrap GitHub link. The card never includes launch tickets or private server links. While Spotify desktop plays, the second line shows the track, artist and elapsed / total time, refreshed about every 16 seconds even with the overlay hidden. Mac may request Automation access for Spotify.
+
+Leaving the game, quitting FiveStrap or switching off the setting disconnects the presence. Game detection depends on Player log availability and format.
+
 ## Automatic Roblox installation
 
 **Update Roblox on Play** is enabled by default. Clicking Play on the Roblox website checks LIVE, installs an available update before opening the requested game and skips installation during active sessions. FiveStrap must handle browser links. Allow time for downloads and any operating system prompts. A game link can expire during a long update. Press Play again if that happens.

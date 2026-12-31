@@ -1,5 +1,10 @@
 # Updates
 
+## 2027-01-01 · FiveStrap v1.6.10
+
+- Added optional Discord Rich Presence to Windows and Mac Settings with the Roblox game name, icon, public game page and FiveStrap GitHub buttons.
+- Show the active Spotify track, artist and playback progress independently of the overlay.
+
 ## 2026-12-20 · FiveStrap v1.6.9
 
 - Windows now edits only the requested Player preferences. This preserves Roblox's encoded tutorial data and prevents repeated FPS changes from inflating the settings file.

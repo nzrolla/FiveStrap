@@ -110,7 +110,9 @@ static void commit(NSDictionary *msg,BOOL undo){
  else{sessionNumber++;cleanupFlags();say(@"Player did not open. Check the selected app and Graphics options.");}
  }
 }
+static NSArray *discordSong;
 static void spotify(NSString *action){
+ discordSong=nil;
  if(!running(@"com.spotify.client")){deliverWebMessage(mini,@{@"title":@"Spotify",@"artist":@"Play a song in Spotify"});return;}
  NSDictionary *commands=@{@"toggle":@"playpause",@"next":@"next track",@"prev":@"previous track",@"loop":@"set repeating to not repeating"};
  NSString *command=commands[action]?:@"";
@@ -118,8 +120,9 @@ static void spotify(NSString *action){
  NSAppleEventDescriptor *result=[[[NSAppleScript alloc]initWithSource:source]executeAndReturnError:NULL];
  if([result numberOfItems]!=7){deliverWebMessage(mini,@{@"title":@"Spotify unavailable",@"artist":@"Check Automation permission or playback"});return;}
  NSMutableArray *values=[NSMutableArray array];for(int i=1;i<=7;i++)[values addObject:[[result descriptorAtIndex:i]stringValue]?:@""];
- deliverWebMessage(mini,@{@"song":values});
+ discordSong=values;deliverWebMessage(mini,@{@"song":values});
 }
+#import "Discord.h"
 #import "Meter.h"
 #import "Launch.h"
 #import "PlayerUpdate.h"
@@ -140,6 +143,7 @@ static void spotify(NSString *action){
  return view;
 }
 -(void)tick:(id)sender{
+ discordTick();
  if(!enabled||hidden||!inGame()){if([panel isVisible])[panel orderOut:nil];return;}
  if(![panel isVisible])[panel orderFrontRegardless];if(ready)spotify(@"read");
 }
@@ -154,17 +158,21 @@ static void spotify(NSString *action){
  }
  if([message webView]!=mainView)return;
  if(smokeMode){
+ discordGame=@"Crossroads";discordPage=@"https://www.roblox.com/games/1818";discordIcon=@"https://tr.rbxcdn.com/test";
+ NSDictionary *card=discordCard(@[@"Track",@"Artist",@"65",@"190000",@"true"]);
+ if(![card[@"state"]containsString:@"1:05 / 3:10"]||[card[@"buttons"]count]!=2||![placeInLog(@"[FLog::Output] ! Joining game 'x' place 1818 at example",nil)isEqual:@"1818"]||placeInLog(@"[FLog::Network] Disconnect reason received: 1",@"1818"))exit(57);
  if([op isEqualToString:@"load"])deliverWebMessage(mainView,@{@"load":@{@"xml":@"<roblox><Item class=\"UserGameSettings\"><Properties><bool name=\"Fullscreen\">false</bool></Properties></Item></roblox>"},@"version":@"Test",@"player":@"Test",@"undo":@NO});
  if([op isEqualToString:@"loaded"]){
-  [mainView evaluateJavaScript:@"FS.field(FS.apply(old,{...values(),fps:144,options:[0]}).xml,'FramerateCap')==='144' && $('fps').value==='60' && !!$('meter') && FS.inspect(FS.replay(FS.apply(old,{...values(),fps:30,options:[0]}))).includes('Player file 30 · Preferences 2/2')" completionHandler:^(id value,NSError *error){
+  [mainView evaluateJavaScript:@"FS.field(FS.apply(old,{...values(),fps:144,options:[0]}).xml,'FramerateCap')==='144' && $('fps').value==='60' && !!$('meter') && !!$('discord') && FS.inspect(FS.replay(FS.apply(old,{...values(),fps:30,options:[0]}))).includes('Player file 30 · Preferences 2/2')" completionHandler:^(id value,NSError *error){
    if(error||![value boolValue])exit(45);
    homeLoaded=YES;checkReady();
   }];
  }
  return;
  }
- if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;if(!queuedGame)checkPlayer();meterMessage(m);deliverWebMessage(mainView,@{@"autoPlayer":@(autoPlayer())});if(queuedGame){NSURL *link=queuedGame;queuedGame=nil;openGame(link);}browserStatus();reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
+ if([op isEqualToString:@"loaded"]&&!homeLoaded){homeLoaded=YES;discordSet([NSUserDefaults.standardUserDefaults boolForKey:@"DiscordPresence"]);if(!queuedGame)checkPlayer();meterMessage(m);deliverWebMessage(mainView,@{@"autoPlayer":@(autoPlayer())});if(queuedGame){NSURL *link=queuedGame;queuedGame=nil;openGame(link);}browserStatus();reportUpdate(automatic()?@"Automatic checks enabled":@"Automatic updates off");checkApp(NO);}
  if([@[@"meter",@"showMeter",@"resetMeter"] containsObject:op])meterMessage(m);
+ if([op isEqualToString:@"discord"])discordSet([m[@"on"]boolValue]);
  if([op isEqualToString:@"autoPlayer"])[NSUserDefaults.standardUserDefaults setBool:![m[@"on"]boolValue] forKey:playerOff];
  if([op isEqualToString:@"browser"])bindBrowser([m[@"on"]boolValue],0);
  if([op isEqualToString:@"checkUpdate"]){checkApp(YES);checkPlayer();}
