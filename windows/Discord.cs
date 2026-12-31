@@ -75,20 +75,23 @@ public partial class Five {
  }
  sealed class PresenceSong{
   public string Label;
-  public long Start;
+  public long Start,End;
  }
  static PresenceSong Listening(string title,string artist,double pos,double total,long now){
   string label="Listening to "+ShortText(title,47)+" — "+ShortText(artist,36);
   var music=new PresenceSong{Label=label};
   if(total>0){
    music.Label+=" ("+Stamp(total)+")";
-   if(pos<total)music.Start=now-(long)Math.Max(0,pos);
+   if(pos<total){
+    music.Start=now-(long)Math.Max(0,pos);
+    music.End=music.Start+(long)Math.Ceiling(total);
+   }
   }
   return music;
  }
  static bool SameSong(PresenceSong a,PresenceSong b){
   if(a==null||b==null)return a==b;
-  return a.Label==b.Label&&Math.Abs(a.Start-b.Start)<=1;
+  return a.Label==b.Label&&Math.Abs(a.Start-b.Start)<=1&&Math.Abs(a.End-b.End)<=1;
  }
  static async Task<PresenceSong> DiscordSong(){
   try{
@@ -104,13 +107,22 @@ public partial class Five {
  }
  static object Card(string name,string url,string image,PresenceSong music){
   var card=new Dictionary<string,object>{
+   {"type",0},
    {"details","Playing "+ShortText(name,104)+" With FiveStrap"},
-   {"buttons",new[]{new{label="Open Roblox game",url=url},new{label="FiveStrap on GitHub",url="https://github.com/nzrolla/FiveStrap"}}}
+   {"buttons",new[]{new{label="Open Roblox game",url=url},new{label="Download",url="https://github.com/nzrolla/FiveStrap/releases/latest"}}}
   };
-  if(image!=null)card["assets"]=new{large_image=image,large_text=ShortText(name,120)};
+  if(image!=null)card["assets"]=new{
+   large_image=image,large_text=ShortText(name,120),
+   small_image="https://avatars.githubusercontent.com/u/9919?s=128",
+   small_text="FiveStrap on GitHub",small_url="https://github.com/nzrolla/FiveStrap"
+  };
   if(music!=null){
    card["state"]=ShortText(music.Label,128);
-   if(music.Start>0)card["timestamps"]=new{start=music.Start};
+   if(music.Start>0&&music.End>music.Start){
+    // Discord draws the native playback bar for a timed Listening activity.
+    card["type"]=2;
+    card["timestamps"]=new{start=music.Start,end=music.End};
+   }
   }
   return card;
  }
@@ -194,6 +206,14 @@ public partial class Five {
   if(LastPlace("[FLog::Output] ! Joining game 'private' place 1818 at example","")!="1818"||LastPlace("[FLog::Network] Disconnect reason received: 1","1818")!="")throw new Exception("Game log detection");
   string card=json.Serialize(Card("Crossroads","https://www.roblox.com/games/1818","https://tr.rbxcdn.com/test",Listening("Track","Artist",65,190,1700000065)));
   if(!card.Contains("Playing Crossroads With FiveStrap")||!card.Contains("Artist (3:10)")||!card.Contains("\"start\":1700000000")||!card.Contains("github.com/nzrolla/FiveStrap")||!card.Contains("large_image")||json.Serialize(Card("Test","url",null,null)).Contains("state"))throw new Exception("Activity mismatch");
+  if(!card.Contains("\"type\":2")||!card.Contains("\"end\":1700000190")||
+     !card.Contains("\"label\":\"Download\"")||!card.Contains("FiveStrap/releases/latest")||
+     !card.Contains("avatars.githubusercontent.com/u/9919")||!card.Contains("\"small_url\""))
+   throw new Exception("Discord bar or download missing");
+  foreach(var inactive in new[]{null,Listening("Radio","Artist",0,0,1700000065),Listening("Track","Artist",190,190,1700000190)}){
+   string game=json.Serialize(Card("Test","url",null,inactive));
+   if(!game.Contains("\"type\":0")||game.Contains("timestamps")||!game.Contains("releases/latest"))throw new Exception("Invalid game fallback");
+  }
   var originalSong=Listening("Track","Artist",65,190,1700000065);
   if(!SameSong(originalSong,Listening("Track","Artist",75,190,1700000075))||
      SameSong(originalSong,Listening("Track","Artist",20,190,1700000075))||

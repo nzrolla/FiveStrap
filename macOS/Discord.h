@@ -144,13 +144,18 @@ static NSString *discordTrim(NSString *text,NSUInteger max){
 }
 static NSString *discordTime(int n){return [NSString stringWithFormat:@"%d:%02d",n/60,n%60];}
 static NSDictionary *discordCard(NSArray *song,long long now){
- NSMutableDictionary *card=[@{@"details":[NSString stringWithFormat:@"Playing %@ With FiveStrap",discordTrim(discordGame,104)],
- @"buttons":@[@{@"label":@"Open Roblox game",@"url":discordPage},@{@"label":@"FiveStrap on GitHub",@"url":@"https://github.com/nzrolla/FiveStrap"}]}mutableCopy];
- if(discordIcon)card[@"assets"]=@{@"large_image":discordIcon,@"large_text":discordTrim(discordGame,120)};
+ NSMutableDictionary *card=[@{@"type":@0,@"details":[NSString stringWithFormat:@"Playing %@ With FiveStrap",discordTrim(discordGame,104)],
+ @"buttons":@[@{@"label":@"Open Roblox game",@"url":discordPage},@{@"label":@"Download",@"url":@"https://github.com/nzrolla/FiveStrap/releases/latest"}]}mutableCopy];
+ if(discordIcon)card[@"assets"]=@{@"large_image":discordIcon,@"large_text":discordTrim(discordGame,120),
+  @"small_image":@"https://avatars.githubusercontent.com/u/9919?s=128",
+  @"small_text":@"FiveStrap on GitHub",@"small_url":@"https://github.com/nzrolla/FiveStrap"};
  if(song.count>=5&&[song[4]boolValue]&&[song[0]length]){
-  int duration=[song[3]intValue]/1000,pos=MAX(0,MIN(duration,[song[2]intValue]));
+  int duration=(int)ceil([song[3]doubleValue]/1000.0),pos=MAX(0,MIN(duration,[song[2]intValue]));
   NSString *progress=duration>0?[NSString stringWithFormat:@" (%@)",discordTime(duration)]:@"";
-  if(pos<duration)card[@"timestamps"]=@{@"start":@(now-pos)};
+  if(pos<duration){
+   card[@"type"]=@2;
+   card[@"timestamps"]=@{@"start":@(now-pos),@"end":@(now-pos+duration)};
+  }
   card[@"state"]=discordTrim([NSString stringWithFormat:@"Listening to %@ — %@%@",discordTrim(song[0],47),discordTrim(song[1],36),progress],128);
  }
  return card;
@@ -158,7 +163,8 @@ static NSDictionary *discordCard(NSArray *song,long long now){
 static BOOL sameMusic(NSDictionary *a,NSDictionary *b){
  NSString *label=a[@"state"];
  if(!label||!b[@"state"])return label==b[@"state"];
- return [label isEqual:b[@"state"]]&&llabs([a[@"timestamps"][@"start"]longLongValue]-[b[@"timestamps"][@"start"]longLongValue])<=1;
+ return [label isEqual:b[@"state"]]&&llabs([a[@"timestamps"][@"start"]longLongValue]-[b[@"timestamps"][@"start"]longLongValue])<=1&&
+  llabs([a[@"timestamps"][@"end"]longLongValue]-[b[@"timestamps"][@"end"]longLongValue])<=1;
 }
 static NSString *discordUpdate(NSDate *start,int epoch){
  NSString *place=discordReadPlace(start);

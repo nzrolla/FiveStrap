@@ -160,6 +160,12 @@ static void spotify(NSString *action){
  if(smokeMode){
  discordGame=@"Crossroads";discordPage=@"https://www.roblox.com/games/1818";discordIcon=@"https://tr.rbxcdn.com/test";
  NSDictionary *card=discordCard(@[@"Track",@"Artist",@"65",@"190000",@"true"],1700000065);
+ if(![card[@"type"]isEqual:@2]||[card[@"timestamps"][@"end"]longLongValue]!=1700000190||
+    ![card[@"buttons"][1][@"label"]isEqual:@"Download"]||
+    ![card[@"buttons"][1][@"url"]isEqual:@"https://github.com/nzrolla/FiveStrap/releases/latest"]||
+    ![card[@"assets"][@"small_image"]containsString:@"avatars.githubusercontent.com/u/9919"]||
+    ![discordCard(nil,1700000065)[@"type"]isEqual:@0]||
+    discordCard(@[@"Radio",@"Artist",@"0",@"0",@"true"],1700000065)[@"timestamps"])exit(59);
  if([card[@"timestamps"][@"start"]longLongValue]!=1700000000||
     !sameMusic(card,discordCard(@[@"Track",@"Artist",@"75",@"190000",@"true"],1700000075))||
     sameMusic(card,discordCard(@[@"Track",@"Artist",@"15",@"190000",@"true"],1700000075))||
