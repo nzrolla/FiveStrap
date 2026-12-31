@@ -142,7 +142,6 @@ static NSString *discordTrim(NSString *text,NSUInteger max){
  NSRange r=[text rangeOfComposedCharacterSequenceAtIndex:max-1];
  return [[text substringToIndex:r.location]stringByAppendingString:@"…"];
 }
-static NSString *discordTime(int n){return [NSString stringWithFormat:@"%d:%02d",n/60,n%60];}
 static NSDictionary *discordCard(NSArray *song,long long now){
  NSMutableDictionary *card=[@{@"type":@0,@"details":[NSString stringWithFormat:@"Playing %@ With FiveStrap",discordTrim(discordGame,104)],
  @"buttons":@[@{@"label":@"Open Roblox game",@"url":discordPage},@{@"label":@"Download",@"url":@"https://github.com/nzrolla/FiveStrap/releases/latest"}]}mutableCopy];
@@ -151,12 +150,11 @@ static NSDictionary *discordCard(NSArray *song,long long now){
   @"small_text":@"FiveStrap on GitHub",@"small_url":@"https://github.com/nzrolla/FiveStrap"};
  if(song.count>=5&&[song[4]boolValue]&&[song[0]length]){
   int duration=(int)ceil([song[3]doubleValue]/1000.0),pos=MAX(0,MIN(duration,[song[2]intValue]));
-  NSString *progress=duration>0?[NSString stringWithFormat:@" (%@)",discordTime(duration)]:@"";
   if(pos<duration){
    card[@"type"]=@2;
    card[@"timestamps"]=@{@"start":@(now-pos),@"end":@(now-pos+duration)};
   }
-  card[@"state"]=discordTrim([NSString stringWithFormat:@"Listening to %@ — %@%@",discordTrim(song[0],47),discordTrim(song[1],36),progress],128);
+  card[@"state"]=discordTrim([NSString stringWithFormat:@"Listening to %@ — %@",discordTrim(song[0],47),discordTrim(song[1],36)],128);
  }
  return card;
 }

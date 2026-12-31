@@ -2,7 +2,7 @@
 
 ## 2027-01-01 · FiveStrap v1.6.12
 
-- Show a native Discord Listening progress bar for timed Spotify tracks while retaining Roblox game details.
+- Show a native Discord Listening progress bar for timed Spotify tracks while retaining Roblox game details. The song line now shows only the title and artist.
 - Added a Download button for the latest GitHub release and a GitHub badge linking to the repository. The game button still opens the Roblox page.
 
 ## 2027-01-01 · FiveStrap v1.6.11

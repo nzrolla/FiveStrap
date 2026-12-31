@@ -81,7 +81,6 @@ public partial class Five {
   string label="Listening to "+ShortText(title,47)+" — "+ShortText(artist,36);
   var music=new PresenceSong{Label=label};
   if(total>0){
-   music.Label+=" ("+Stamp(total)+")";
    if(pos<total){
     music.Start=now-(long)Math.Max(0,pos);
     music.End=music.Start+(long)Math.Ceiling(total);
@@ -205,7 +204,7 @@ public partial class Five {
  static void TestPresence(){
   if(LastPlace("[FLog::Output] ! Joining game 'private' place 1818 at example","")!="1818"||LastPlace("[FLog::Network] Disconnect reason received: 1","1818")!="")throw new Exception("Game log detection");
   string card=json.Serialize(Card("Crossroads","https://www.roblox.com/games/1818","https://tr.rbxcdn.com/test",Listening("Track","Artist",65,190,1700000065)));
-  if(!card.Contains("Playing Crossroads With FiveStrap")||!card.Contains("Artist (3:10)")||!card.Contains("\"start\":1700000000")||!card.Contains("github.com/nzrolla/FiveStrap")||!card.Contains("large_image")||json.Serialize(Card("Test","url",null,null)).Contains("state"))throw new Exception("Activity mismatch");
+  if(!card.Contains("Playing Crossroads With FiveStrap")||!card.Contains("Artist\"")||card.Contains("(3:10)")||!card.Contains("\"start\":1700000000")||!card.Contains("github.com/nzrolla/FiveStrap")||!card.Contains("large_image")||json.Serialize(Card("Test","url",null,null)).Contains("state"))throw new Exception("Activity mismatch");
   if(!card.Contains("\"type\":2")||!card.Contains("\"end\":1700000190")||
      !card.Contains("\"label\":\"Download\"")||!card.Contains("FiveStrap/releases/latest")||
      !card.Contains("avatars.githubusercontent.com/u/9919")||!card.Contains("\"small_url\""))
